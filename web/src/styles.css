@@ -25,6 +25,8 @@
     --proof-fg: #e7e5e4;
     --accent: #0f766e;
     --accent-hover: #115e59;
+    --accent-btn-bg: #0f766e;
+    --accent-btn-fg: #ffffff;
     --accent-soft: rgba(16, 185, 129, 0.10);
     --accent-soft-hover: rgba(16, 185, 129, 0.18);
     --accent-border: rgba(16, 185, 129, 0.34);
@@ -75,6 +77,8 @@
     --proof-fg: #d1d5db;
     --accent: #14b8a6;
     --accent-hover: #0d9488;
+    --accent-btn-bg: #0f766e;
+    --accent-btn-fg: #ffffff;
     --accent-soft: rgba(20, 184, 166, 0.14);
     --accent-soft-hover: rgba(20, 184, 166, 0.22);
     --accent-border: rgba(20, 184, 166, 0.36);
@@ -448,21 +452,27 @@
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .drawer-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .drawer-body {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 20px 20px max(28px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .drawer-body > * { flex-shrink: 0; }
 
-  /* Onboarding Frosted Glass Modal (never scale(0), starts at scale(0.96)) */
+  /* Onboarding Frosted Glass Modal (flex centering prevents CSS grid horizontal blowout on mobile!) */
   .modal-wrap {
-    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px;
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px;
     background: var(--backdrop); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease-out);
   }
   .modal-wrap.open { opacity: 1; pointer-events: auto; }
   .modal-card {
-    width: 640px; max-width: 100%; max-height: 90vh; overflow-y: auto;
+    width: 100%; max-width: 600px; min-width: 0; max-height: 88dvh; overflow-y: auto; overflow-x: hidden;
     background: var(--glass-drawer); backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
-    border: 1px solid var(--border-strong); border-radius: 22px; padding: 26px 28px;
+    border: 1px solid var(--border-strong); border-radius: 22px; padding: 24px 26px;
     box-shadow: var(--shadow-modal), var(--glass-specular);
     transform: scale(0.96) translateY(6px); transition: transform 240ms var(--ease-out);
+    word-break: break-word;
   }
   .modal-wrap.open .modal-card { transform: scale(1) translateY(0); }
   .step-dots { display: flex; gap: 6px; margin-bottom: 18px; }
@@ -485,8 +495,8 @@
   }
   .btn-primary:hover { background: var(--btn-ink-hover); }
   .btn-accent {
-    background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 9px 15px;
-    font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    background: var(--accent-btn-bg); color: var(--accent-btn-fg); border: none; border-radius: 10px; padding: 9px 15px;
+    font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
   }
   .btn-accent:hover { background: var(--accent-hover); }
   .btn-ghost {
@@ -557,12 +567,47 @@
   }
   .toast.show { transform: translateY(0); opacity: 1; }
 
-  /* Flowchart & Legal Typography */
-  .flow-wrap {
-    border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: var(--code-surface);
-    overflow-x: auto;
+  /* Responsive Flowchart Diagram (crisp glass cards + connectors on BOTH Desktop & Mobile!) */
+  .flow-zone {
+    border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px;
   }
-  .flow-svg { width: 100%; height: auto; display: block; min-width: 300px; }
+  .flow-zone-blue {
+    border: 1px solid var(--blue-border); background: var(--blue-soft); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .flow-zone-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--accent-ink); display: flex; align-items: center; gap: 6px;
+  }
+  .flow-zone-blue .flow-zone-title { color: var(--blue-ink); }
+  .flow-steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .flow-node {
+    background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 12px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .flow-node .fn-step { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+  .flow-node strong { font-size: 13px; color: var(--ink); }
+  .flow-node span { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .flow-example {
+    background: var(--surface-solid); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; line-height: 1.5;
+  }
+  .flow-boundary {
+    display: flex; align-items: center; gap: 10px; padding: 2px 0;
+  }
+  .flow-boundary::before, .flow-boundary::after {
+    content: ""; flex: 1; border-top: 1.5px dashed var(--accent);
+  }
+  .flow-boundary span {
+    font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--surface-solid);
+    border: 1px solid var(--accent-border); padding: 4px 12px; border-radius: 999px; text-align: center;
+  }
+  .flow-arrow-down {
+    display: flex; justify-content: center; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--accent-ink);
+  }
+  .flow-return-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .flow-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .legal-sec { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--surface); }
   .legal-sec h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--ink); }
@@ -570,6 +615,8 @@
   .legal-sec ul { margin: 4px 0 0; padding-left: 18px; }
   .footer-link { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; background: none; border: none; padding: 0; font-size: 11px; }
   .footer-link:hover { color: var(--ink); }
+  .mobile-brand-center { display: none; font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .mobile-subbar { display: none; }
 
   @media (max-width: 860px) {
     .shell, .shell.collapsed { grid-template-columns: 1fr; }
@@ -582,33 +629,47 @@
     }
     .sidebar.mobile-open { transform: translateX(0); pointer-events: auto; }
     .mobile-menu-btn { display: grid !important; }
+    .mobile-brand-center { display: flex; align-items: center; gap: 6px; }
     #openSideBtn, #btnCollapseSide { display: none !important; }
-    .stage-header { padding: 8px 12px; gap: 6px; }
-    .head-left { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
-    .head-left::-webkit-scrollbar { display: none; }
+    .stage-header { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+    .head-left { gap: 8px; }
+    .head-selects-desktop { display: none !important; }
+    .mobile-subbar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--glass-header);
+      flex-shrink: 0;
+    }
+    .mobile-subbar .pill-select { width: 100%; justify-content: flex-start; padding: 6px 9px; }
+    .mobile-subbar .pill-select select { width: 100%; max-width: none; font-size: 12px; }
     .head-right { flex-shrink: 0; }
     .desktop-only { display: none !important; }
-    .pill-select { padding: 5px 8px; font-size: 12px; flex-shrink: 0; }
-    .pill-select select { max-width: 125px; font-size: 12px; }
-    .shield-status-pill { padding: 5px 9px; font-size: 11.5px; }
+    .shield-status-pill { padding: 5px 10px; font-size: 11.5px; }
     .chat-scroll { padding: 14px 12px 12px; }
-    .welcome { padding: 10px 0 6px; }
-    .welcome h1 { font-size: 21px; }
-    .welcome p { font-size: 13.5px; margin-bottom: 16px; }
-    .welcome-drop { flex-direction: column; align-items: stretch; padding: 16px 14px; gap: 12px; }
-    .starter-grid, .split-grid, .flow-legend { grid-template-columns: 1fr; }
+    .welcome { padding: 6px 0 4px; }
+    .welcome-badge { font-size: 11px; padding: 4px 10px; margin-bottom: 10px; }
+    .welcome h1 { font-size: 20px; }
+    .welcome p { font-size: 13px; margin-bottom: 14px; }
+    .welcome-drop { flex-direction: column; align-items: stretch; padding: 14px; gap: 10px; margin-bottom: 12px; }
+    .starter-grid, .split-grid, .flow-legend, .flow-steps-grid, .flow-return-grid { grid-template-columns: 1fr; }
     .msg-bubble-user { max-width: 90%; }
     .msg-ai-card { padding: 13px 14px; }
     .ai-avatar { display: none; }
     .composer-dock { padding: 6px 10px max(10px, env(safe-area-inset-bottom)); }
     .composer-box { border-radius: 16px; padding: 8px 10px; }
-    .composer-textarea, .quick-mask-bar input, .key-input-row input { font-size: 16px; }
-    .tool-btn { padding: 7px 9px; min-height: 38px; }
+    .composer-textarea { font-size: 16px; min-height: 44px; padding: 4px 2px; }
+    .quick-mask-bar input, .key-input-row input { font-size: 16px; }
+    .composer-tools { gap: 2px; }
+    .tool-btn { padding: 6px 8px; font-size: 12px; min-height: 36px; }
     .send-circle { width: 38px; height: 38px; }
+    .composer-foot { font-size: 10.5px; gap: 6px; margin-top: 6px; }
     .drawer, .drawer.wide { width: 100vw; max-width: 100vw; }
     .drawer-head { padding: 14px 16px; }
-    .drawer-body { padding: 16px; }
-    .modal-card { padding: 20px 18px; border-radius: 18px; }
+    .drawer-body { padding: 14px 14px max(28px, env(safe-area-inset-bottom)); }
+    .modal-wrap { padding: 12px; align-items: flex-end; }
+    .modal-card { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); border-radius: 20px; max-height: 86dvh; }
+    .modal-card h2 { font-size: 17.5px; }
+    .modal-card .sub { font-size: 13px; margin-bottom: 12px; }
+    .modal-foot { flex-wrap: wrap; gap: 8px; }
     .prof-grid { grid-template-columns: 1fr; }
     .toast { left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; }
   }
