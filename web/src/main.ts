@@ -22,6 +22,8 @@ interface ChatTurn {
   timestamp_utc: string;
 }
 
+type SettingsTab = "cloud" | "local" | "company" | "bridge";
+
 let lang: "es" | "en" = "es";
 let screenShare = false;
 let themePref = localStorage.getItem("veil_theme") || "system";
@@ -37,6 +39,7 @@ let providers: ProviderStatus[] = getProvidersSnapshot();
 let selectedProviderId = "demo";
 let selectedDocIdx = 0;
 let activeDrawer: string | null = null;
+let settingsTab: SettingsTab = "cloud";
 let onboardingStep = 0;
 let bridgeInputVal = "";
 let bridgeResult: { text_real: string; text_tokens: string; tokens_rehydrated: number } | null = null;
@@ -44,50 +47,54 @@ let bridgeResult: { text_real: string; text_tokens: string; tokens_rehydrated: n
 const TOKEN_PILL_RE =
   /\b(?:First_[A-Za-z0-9_]+\s+Last_[A-Za-z0-9_]+|(?:First|Last|Party|Dep)_[A-Za-z0-9_]+|(?:SSN|ITIN|EIN|PTIN|MERCH|ACCT|ROUTING|BROKER|FORMID|CASE|DEED|CAT|MRN|POLICY|DATE|STATUS|DOB|DEV|card|secret|id_number|postal_code|city|company|job_title|user)_[A-Za-z0-9_]+|[A-Za-z2-9]{4,6}\s+Example\s+Street(?:\s+\d+)?|\+1-\d{3}-555-01\d\d|user_[a-z2-9]+(?:\+\d+)?@example\.test)\b/g;
 
+const PROFILE_TAGS: Record<string, { es: string; en: string }> = {
+  max: { es: "Legal · CPA · Médico · Todo", en: "Legal · CPA · Medical · All" },
+  legal: { es: "Reglas PR 1.6 / 1.19 / 4.4 · Notaría", en: "PR Rules 1.6 / 1.19 / 4.4 · Legal" },
+  cpa: { es: "IRS Pub 4557 · Hacienda PR · FINRA", en: "IRS Pub 4557 · PR Tax · FINRA" },
+  medical: { es: "HIPAA Safe Harbor · ICD-10 / CPT", en: "HIPAA Safe Harbor · ICD-10 / CPT" },
+  universal: { es: "Uso personal · SOC 2 · ISO", en: "Personal · SOC 2 · ISO" },
+};
+
 const I18N = {
   es: {
-    newChat: "Nuevo chat privado",
-    sideTools: "Privacidad y Control",
-    navShield: "Escudo y cumplimiento",
+    newChat: "Nuevo chat",
+    sideTools: "Control",
+    navShield: "Escudo",
     navInspect: "Qué ve la IA",
-    navBridge: "Puente CoCounsel / Web",
-    navAudit: "Certificado auditoría",
-    navHow: "Cómo funciona (Diagrama)",
-    navSettings: "Conectar IA y servidores",
-    navLegal: "Términos y Privacidad",
-    sideFiles: "Archivos en este chat",
+    navBridge: "Puente CoCounsel",
+    navAudit: "Auditoría",
+    navHow: "Cómo funciona",
+    navSettings: "Conectar IA",
+    navLegal: "Privacidad y Términos",
+    sideFiles: "Archivos",
     btnWhatAiSees: "Qué ve la IA",
-    attachBtn: "Adjuntar",
-    maskNameBtn: "Ocultar nombre",
-    welcomeBadge: "100% en tu navegador · 0 archivos al servidor · OCR local",
-    welcomeTitle: "¿Qué documento quieres analizar hoy?",
-    welcomeSub:
-      "Funciona como ChatGPT o Claude, pero tus archivos jamás se suben a un servidor. Suelta Excel, Word, PDFs escaneados o fotos: todo se protege dentro de tu computadora y los nombres reales se restauran solo en tu pantalla.",
-    dropCtaTitle: "Suelta tus archivos aquí o haz clic para elegir",
-    dropCtaSub: "Excel (.xlsx/.xls), Word (.docx), PDF + OCR local, fotos (.png/.jpg), CSV, QuickBooks (.qbo/.ofx)",
-    placeholder: "Pregunta sobre tus archivos o suelta un archivo aquí...",
+    attachBtn: "Archivo",
+    maskNameBtn: "Ocultar",
+    welcomeTitle: "Analiza en privado.",
+    welcomeSub: "100% local en tu dispositivo · 0 archivos al servidor",
+    uploadPill: "Subir archivo",
+    formatHint: "Excel · Word · PDF (OCR) · Fotos · QuickBooks",
+    placeholder: "Pregunta o suelta un archivo…",
   },
   en: {
-    newChat: "New private chat",
-    sideTools: "Privacy & Controls",
-    navShield: "Shield & compliance",
+    newChat: "New chat",
+    sideTools: "Controls",
+    navShield: "Shield",
     navInspect: "What AI sees",
-    navBridge: "CoCounsel / Web Bridge",
-    navAudit: "Audit certificate",
-    navHow: "How it works (Flowchart)",
-    navSettings: "Connect AI & servers",
-    navLegal: "Terms & Privacy",
-    sideFiles: "Files in this chat",
+    navBridge: "CoCounsel Bridge",
+    navAudit: "Audit",
+    navHow: "How it works",
+    navSettings: "Connect AI",
+    navLegal: "Privacy & Terms",
+    sideFiles: "Files",
     btnWhatAiSees: "What AI sees",
-    attachBtn: "Attach",
-    maskNameBtn: "Mask a name",
-    welcomeBadge: "100% in your browser · 0 files uploaded · Local OCR",
-    welcomeTitle: "What document do you want to analyze safely?",
-    welcomeSub:
-      "Works like ChatGPT or Claude, except your files never touch a server. Drop Excel, Word, scanned PDFs, or photos — Veil masks PII in browser RAM and restores real names on your screen.",
-    dropCtaTitle: "Drop files here or click to browse",
-    dropCtaSub: "Excel (.xlsx/.xls), Word (.docx), PDF + local OCR, photos (.png/.jpg), CSV, QuickBooks (.qbo/.ofx)",
-    placeholder: "Ask about your files or drop a file here...",
+    attachBtn: "File",
+    maskNameBtn: "Mask",
+    welcomeTitle: "Analyze in private.",
+    welcomeSub: "100% local on your device · 0 files uploaded",
+    uploadPill: "Upload file",
+    formatHint: "Excel · Word · PDF (OCR) · Photos · QuickBooks",
+    placeholder: "Ask or drop a file…",
   },
 };
 
@@ -106,7 +113,7 @@ function esc(s: unknown): string {
 }
 
 function highlightTokens(escaped: string): string {
-  return escaped.replace(TOKEN_PILL_RE, (m) => `<span class="tok-pill" title="Dato protegido localmente por Veil">${m}</span>`);
+  return escaped.replace(TOKEN_PILL_RE, (m) => `<span class="tok-pill" title="Protegido localmente">${m}</span>`);
 }
 
 function renderMarkdown(rawText: string): string {
@@ -196,7 +203,7 @@ function showToast(msg: string) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el.classList.remove("show"), 3200);
+  toastTimer = window.setTimeout(() => el.classList.remove("show"), 3000);
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -228,6 +235,8 @@ function setTheme(pref: string) {
   applyTheme();
 }
 
+const CLOSE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
 function buildShellHtml(): string {
   return `
 <div class="side-backdrop" id="sideBackdrop"></div>
@@ -236,82 +245,79 @@ function buildShellHtml(): string {
     <div class="brand-row">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
         </div>
         <div>
           <span>Veil</span>
           <span class="brand-sub">by Mikel Media</span>
         </div>
       </div>
-      <button class="icon-btn press" aria-label="Toggle sidebar" id="btnCollapseSide">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      <button class="icon-btn press" aria-label="Contraer menú" id="btnCollapseSide">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
       </button>
-      <button class="icon-btn press mobile-menu-btn" aria-label="Cerrar menú" id="btnCloseMobileSide">✕</button>
+      <button class="icon-btn press mobile-menu-btn" aria-label="Cerrar menú" id="btnCloseMobileSide">${CLOSE_SVG}</button>
     </div>
 
     <button class="new-chat-btn press" id="btnNewChat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <span data-i18n="newChat">Nuevo chat privado</span>
+      <span data-i18n="newChat">Nuevo chat</span>
     </button>
 
     <div>
-      <div class="side-label" style="margin-bottom:5px"><span data-i18n="sideTools">Privacidad y Control</span></div>
+      <div class="side-label" style="margin-bottom:5px"><span data-i18n="sideTools">Control</span></div>
       <nav class="side-nav">
         <button class="side-btn press" data-open-drawer="shield">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span data-i18n="navShield">Escudo y cumplimiento</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span data-i18n="navShield">Escudo</span>
           </span>
           <span class="side-pill ok" id="sideProtectedCount">0</span>
         </button>
         <button class="side-btn press" data-open-drawer="inspector">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             <span data-i18n="navInspect">Qué ve la IA</span>
           </span>
           <span class="side-pill" id="sideDocCount">0</span>
         </button>
         <button class="side-btn press" data-open-drawer="bridge">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            <span data-i18n="navBridge">Puente CoCounsel / Web</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span data-i18n="navBridge">Puente CoCounsel</span>
           </span>
         </button>
         <button class="side-btn press" data-open-drawer="audit">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
-            <span data-i18n="navAudit">Certificado auditoría</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+            <span data-i18n="navAudit">Auditoría</span>
           </span>
         </button>
         <button class="side-btn press" data-open-drawer="how">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><line x1="12" y1="12" x2="12" y2="14"/></svg>
-            <span data-i18n="navHow">Cómo funciona (Diagrama)</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><line x1="12" y1="12" x2="12" y2="14"/></svg>
+            <span data-i18n="navHow">Cómo funciona</span>
           </span>
         </button>
         <button class="side-btn press" data-open-drawer="settings">
           <span class="side-btn-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span data-i18n="navSettings">Conectar IA y servidores</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="navSettings">Conectar IA</span>
           </span>
         </button>
       </nav>
     </div>
 
     <div style="min-height:0;display:flex;flex-direction:column;gap:6px">
-      <div class="side-label"><span data-i18n="sideFiles">Archivos en este chat</span></div>
+      <div class="side-label"><span data-i18n="sideFiles">Archivos</span></div>
       <div class="file-mini-list" id="sideFileList"></div>
     </div>
 
     <div class="side-footer">
-      <button class="zoom-toggle press" id="zoomBtn" title="Oculta los nombres reales también en tu propia pantalla para llamadas en Zoom o grabaciones.">
-        <div>
-          <div id="zoomLbl">Modo Zoom: OFF</div>
-          <div style="font-size:10.5px;font-weight:500;opacity:0.75" id="zoomSub">Ves datos reales solo en tu PC</div>
-        </div>
+      <button class="zoom-toggle press" id="zoomBtn" title="Oculta datos reales en pantalla para llamadas o presentaciones">
+        <span id="zoomLbl">Modo Zoom</span>
         <span class="zoom-switch"></span>
       </button>
-      <div class="theme-seg" role="group" aria-label="Theme">
+      <div class="theme-seg" role="group" aria-label="Tema">
         <button class="theme-opt press" data-theme-choice="light">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <span>Light</span>
@@ -326,18 +332,14 @@ function buildShellHtml(): string {
         </button>
       </div>
       <div class="foot-row">
-        <button class="foot-mini press" id="btnTutorial">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Tutorial</span>
-        </button>
+        <button class="foot-mini press" id="btnTutorial">Guía</button>
         <button class="foot-mini press" id="btnLang">ES / EN</button>
       </div>
       <button class="foot-mini press" style="width:100%" data-open-drawer="legal">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span data-i18n="navLegal">Términos y Privacidad</span>
+        <span data-i18n="navLegal">Privacidad y Términos</span>
       </button>
-      <div style="text-align:center;font-size:10.5px;color:var(--muted);padding-top:2px">
-        © 2026 <strong>Mikel Media</strong> · veil.mikel.media
+      <div style="text-align:center;font-size:10.5px;color:var(--muted)">
+        © 2026 <strong>Mikel Media</strong>
       </div>
     </div>
   </aside>
@@ -345,25 +347,25 @@ function buildShellHtml(): string {
   <main class="stage">
     <header class="stage-header">
       <div class="head-left">
-        <button class="icon-btn press mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <button class="icon-btn press mobile-menu-btn" id="mobileMenuBtn" aria-label="Menú">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
         <div class="mobile-brand-center">
-          <div class="brand-mark" style="width:24px;height:24px;border-radius:7px" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div class="brand-mark" style="width:23px;height:23px;border-radius:7px" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           </div>
-          <span>Veil <span style="font-weight:500;color:var(--muted);font-size:11.5px">by Mikel Media</span></span>
+          <span>Veil <span style="font-weight:500;color:var(--muted);font-size:11.5px">Mikel Media</span></span>
         </div>
-        <button class="icon-btn press" id="openSideBtn" style="display:none" aria-label="Open sidebar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <button class="icon-btn press" id="openSideBtn" style="display:none" aria-label="Abrir menú">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
         </button>
         <div class="pill-select head-selects-desktop">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <select id="headerProfileSelect"></select>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <select id="headerProfileSelect" aria-label="Perfil"></select>
         </div>
         <div class="pill-select head-selects-desktop">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m6.36-.36-2.12 2.12M21 12h-3m.36 6.36-2.12-2.12M12 21v-3m-6.36.36 2.12-2.12M3 12h3m-.36-6.36 2.12 2.12"/></svg>
-          <select id="providerSelect"></select>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+          <select id="providerSelect" aria-label="IA"></select>
         </div>
       </div>
 
@@ -372,18 +374,18 @@ function buildShellHtml(): string {
           <span class="pulse-dot"></span>
           <span id="headerShieldText">0 fugas</span>
         </button>
-        <button class="btn-ghost press desktop-only" style="padding:5px 10px;font-size:12px" data-open-drawer="how">Cómo funciona</button>
-        <button class="btn-ghost press desktop-only" style="padding:5px 10px;font-size:12px" data-open-drawer="inspector" data-i18n="btnWhatAiSees">Qué ve la IA</button>
+        <button class="btn-ghost press desktop-only" style="padding:5px 11px;font-size:12px;border-radius:999px" data-open-drawer="inspector" data-i18n="btnWhatAiSees">Qué ve la IA</button>
       </div>
     </header>
+
     <div class="mobile-subbar">
       <div class="pill-select">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <select id="mobileProfileSelect"></select>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <select id="mobileProfileSelect" aria-label="Perfil"></select>
       </div>
       <div class="pill-select">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m6.36-.36-2.12 2.12M21 12h-3m.36 6.36-2.12-2.12M12 21v-3m-6.36.36 2.12-2.12M3 12h3m-.36-6.36 2.12 2.12"/></svg>
-        <select id="mobileProviderSelect"></select>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        <select id="mobileProviderSelect" aria-label="IA"></select>
       </div>
     </div>
 
@@ -395,48 +397,49 @@ function buildShellHtml(): string {
       <div class="composer-box">
         <div class="attached-strip" id="attachedStrip" style="display:none"></div>
         <div class="quick-mask-bar" id="quickMaskBar">
-          <input id="quickTermInput" placeholder="Escribe un nombre o dato que quieras ocultar (ej. Mikel Martínez)..." />
-          <select id="quickTermKind">
-            <option value="name">Nombre / Persona</option>
+          <input id="quickTermInput" placeholder="Nombre o dato a ocultar…" />
+          <select id="quickTermKind" aria-label="Tipo">
+            <option value="name">Persona</option>
             <option value="company">Empresa</option>
-            <option value="case_number">Expediente / Caso</option>
+            <option value="case_number">Caso</option>
             <option value="address">Dirección</option>
-            <option value="secret">Otro dato</option>
+            <option value="secret">Otro</option>
           </select>
           <button class="btn-accent press" style="padding:6px 12px;font-size:12px" id="btnQuickMaskAdd">Ocultar</button>
         </div>
 
-        <textarea id="chatInput" class="composer-textarea" rows="1" placeholder="Pregunta sobre tus archivos o suelta un Excel, Word, PDF escaneado o foto aquí..."></textarea>
+        <textarea id="chatInput" class="composer-textarea" rows="1" placeholder="Pregunta o suelta un archivo…"></textarea>
 
         <div class="composer-row">
           <div class="composer-tools">
-            <button class="tool-btn press" id="btnAttach">
+            <button class="tool-btn press" id="btnAttach" aria-label="Subir archivo">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-              <span data-i18n="attachBtn">Adjuntar</span>
+              <span data-i18n="attachBtn">Archivo</span>
             </button>
-            <button class="tool-btn press" id="btnToggleMask">
+            <button class="tool-btn press" id="btnToggleMask" aria-label="Ocultar nombre">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
-              <span data-i18n="maskNameBtn">Ocultar nombre</span>
+              <span data-i18n="maskNameBtn">Ocultar</span>
             </button>
-            <span id="uploadProgressInline" style="font-size:12px;color:var(--accent);font-weight:600;margin-left:4px"></span>
+            <span id="uploadProgressInline" style="font-size:11.5px;color:var(--accent);font-weight:600;margin-left:2px"></span>
           </div>
 
-          <div style="display:flex;align-items:center;gap:8px">
-            <span id="composerModelHint" style="font-size:11.5px;color:var(--muted)"></span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="model-chip-btn press" id="composerModelBtn" data-open-drawer="settings"></button>
             <button class="send-circle press" id="sendBtn" aria-label="Enviar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
             </button>
           </div>
         </div>
       </div>
+
       <div class="composer-foot">
-        <span id="composerDisclaimer"></span>
+        <span><strong>Mikel Media</strong></span>
         <span>·</span>
         <button class="footer-link" data-open-drawer="how">Cómo funciona</button>
         <span>·</span>
-        <button class="footer-link" data-open-drawer="legal">Términos y Privacidad</button>
+        <button class="footer-link" data-open-drawer="legal">Privacidad y Términos</button>
         <span>·</span>
-        <span><strong>Mikel Media</strong></span>
+        <button class="footer-link" data-open-drawer="legal" title="Todo contenido de IA debe ser revisado por un profesional (Regla 1.19 PR)">Revisión profesional</button>
       </div>
     </div>
 
@@ -447,50 +450,50 @@ function buildShellHtml(): string {
 
 <div class="drop-overlay" id="dropOverlay">
   <div class="drop-target">
-    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-    <h2>Suelta tus archivos para protegerlos en tu navegador</h2>
-    <p>Excel, Word, PDF digital o escaneado (OCR local automático), fotos, CSV y QuickBooks. 0 bytes suben a ningún servidor.</p>
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <h2>Suelta para proteger</h2>
+    <p>100% local en tu navegador · 0 bytes al servidor</p>
   </div>
 </div>
 
 <div class="backdrop" id="backdrop"></div>
 
-<section class="drawer" id="drawer-shield" aria-label="Escudo y Cumplimiento">
-  <div class="drawer-head"><h2>Escudo y Cumplimiento</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer" id="drawer-shield" aria-label="Escudo">
+  <div class="drawer-head"><h2>Escudo</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerShieldBody"></div>
 </section>
 
 <section class="drawer wide" id="drawer-inspector" aria-label="Qué ve la IA">
-  <div class="drawer-head"><h2>Original vs. Lo que ve la IA</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+  <div class="drawer-head"><h2>Qué ve la IA</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerInspectorBody"></div>
 </section>
 
-<section class="drawer" id="drawer-bridge" aria-label="Puente Externo">
-  <div class="drawer-head"><h2>Puente Externo (Thomson Reuters / Web)</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer" id="drawer-bridge" aria-label="Puente CoCounsel">
+  <div class="drawer-head"><h2>Puente CoCounsel / Web</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerBridgeBody"></div>
 </section>
 
-<section class="drawer" id="drawer-audit" aria-label="Certificado de Auditoría">
-  <div class="drawer-head"><h2>Certificado de Auditoría (Zero-PII)</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer" id="drawer-audit" aria-label="Auditoría">
+  <div class="drawer-head"><h2>Certificado Zero-PII</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerAuditBody"></div>
 </section>
 
-<section class="drawer" id="drawer-settings" aria-label="Conectar IA y servidores">
-  <div class="drawer-head"><h2>Conectar IA y Servidores</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer" id="drawer-settings" aria-label="Conectar IA">
+  <div class="drawer-head"><h2>Conectar IA</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerSettingsBody"></div>
 </section>
 
-<section class="drawer wide" id="drawer-how" aria-label="Cómo funciona Veil">
-  <div class="drawer-head"><h2>Cómo funciona Veil by Mikel Media</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer wide" id="drawer-how" aria-label="Cómo funciona">
+  <div class="drawer-head"><h2>Cómo funciona Veil</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerHowBody"></div>
 </section>
 
-<section class="drawer" id="drawer-legal" aria-label="Términos y Política de Privacidad">
-  <div class="drawer-head"><h2>Términos y Política de Privacidad</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+<section class="drawer" id="drawer-legal" aria-label="Privacidad y Términos">
+  <div class="drawer-head"><h2>Privacidad y Términos</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerLegalBody"></div>
 </section>
 
-<div class="modal-wrap" id="onboardingModal" role="dialog" aria-modal="true" aria-label="Tutorial Veil">
+<div class="modal-wrap" id="onboardingModal" role="dialog" aria-modal="true" aria-label="Guía Veil">
   <div class="modal-card" id="onboardingCard"></div>
 </div>
 
@@ -524,7 +527,7 @@ async function selectProfile(profileId: string) {
   engine.profile = next;
   await rebuildAllDocuments();
   renderAll();
-  showToast(`Perfil activo: ${lang === "es" ? next.name_es : next.name_en}`);
+  showToast(`Perfil: ${lang === "es" ? next.name_es : next.name_en}`);
 }
 
 function resetSession() {
@@ -539,13 +542,13 @@ function resetSession() {
   bridgeInputVal = "";
   bridgeResult = null;
   renderAll();
-  showToast(lang === "es" ? "Nuevo chat iniciado — memoria limpiada" : "New private chat started");
+  showToast(lang === "es" ? "Nuevo chat · memoria limpia" : "New chat · memory cleared");
 }
 
 async function handleUploadFiles(fileList: FileList | null) {
   if (!fileList || !fileList.length) return;
   const prog = document.getElementById("uploadProgressInline")!;
-  prog.textContent = lang === "es" ? "Procesando 100% en tu navegador..." : "Processing locally in browser...";
+  prog.textContent = lang === "es" ? "Protegiendo…" : "Protecting…";
   try {
     let added = 0;
     for (const file of Array.from(fileList)) {
@@ -567,7 +570,7 @@ async function handleUploadFiles(fileList: FileList | null) {
     selectedDocIdx = Math.max(0, documents.length - 1);
     renderAll();
     const total = Object.values(audit.totalsByCategory()).reduce((a, b) => a + b, 0);
-    showToast(`${added} archivo(s) protegido(s) en tu navegador · ${total} datos ocultos (0 fugas)`);
+    showToast(`${added} archivo(s) · ${total} datos ocultos (0 fugas)`);
   } catch (err) {
     alert(String(err));
   } finally {
@@ -587,7 +590,7 @@ async function handleAddCustomTerm(term: string, kind: string) {
   }
   renderAll();
   const entry = engine.customTerms.find((c) => c.term.toLowerCase() === clean.toLowerCase());
-  showToast(`"${clean}" oculto en mayúsculas y acentos${entry ? ` (${entry.matches} coincidencias)` : ""}`);
+  showToast(`"${clean}" oculto${entry ? ` (${entry.matches})` : ""}`);
 }
 
 async function handleRemoveCustomTerm(idx: number) {
@@ -636,7 +639,7 @@ async function handleSendChat(prefill?: string) {
     const sysGuarded = engine.guardEnforce(buildSystemPrompt());
     const msgGuarded = engine.guardEnforce(msgRedacted);
     if (sysGuarded.leaksRemaining > 0 || msgGuarded.leaksRemaining > 0) {
-      throw new Error("Veil Guard fail-closed: se bloqueó el envío porque quedó un dato sensible sin redactar.");
+      throw new Error("Veil Guard: envío bloqueado por dato sensible sin redactar.");
     }
 
     const history = chat.slice(-12).map((t) => ({ role: t.role, content: t.content_tokens }));
@@ -735,19 +738,20 @@ function closeOnboarding() {
 function renderOnboarding() {
   const card = document.getElementById("onboardingCard")!;
   const dots = [0, 1, 2].map((i) => `<div class="step-dot ${i <= onboardingStep ? "active" : ""}"></div>`).join("");
+
   if (onboardingStep === 0) {
     card.innerHTML = `
       <div class="step-dots">${dots}</div>
-      <h2>Bienvenido a Veil — Tu Chat Privado 100% en tu Navegador</h2>
-      <p class="sub">Usa IA igual que ChatGPT o Claude, pero con una garantía real: <strong>tus archivos jamás se suben a ningún servidor</strong>. Todo el análisis de Excel, Word, PDF y OCR corre dentro de tu propia computadora.</p>
+      <h2>Privacidad real en tu navegador.</h2>
+      <p class="sub">Veil by Mikel Media oculta datos sensibles antes de tocar cualquier IA.</p>
       <div class="demo-transform">
-        <div class="dt-row"><span class="dt-lbl">1. En tu archivo local (Excel, Word, PDF o foto)</span><div>María González · SSN 584-22-9183 · Planilla 1805138208-01 · Salario: <strong>$65,400.00</strong></div></div>
-        <div class="dt-row"><span class="dt-lbl">2. Lo único que ve la IA (seudonimizado en tu navegador)</span><div><span class="tok-pill">First_Ab12 Last_Ab12</span> · <span class="tok-pill">SSN_ab12</span> · <span class="tok-pill">FORMID_ab12</span> · Salario: <strong>$65,400.00</strong></div></div>
-        <div class="dt-row"><span class="dt-lbl">3. Cuando la IA responde</span><div>Veil restaura <strong>María González</strong> automáticamente en tu pantalla (y con <em>Modo Zoom</em> lo mantiene oculto incluso en tu monitor).</div></div>
+        <div class="dt-row"><span class="dt-lbl">1 · Tu archivo local</span><div>María González · 584-22-9183 · <strong>$65,400</strong></div></div>
+        <div class="dt-row"><span class="dt-lbl">2 · Lo único que ve la IA</span><div><span class="tok-pill">First_Ab12 Last_Ab12</span> · <span class="tok-pill">SSN_ab12</span> · <strong>$65,400</strong></div></div>
+        <div class="dt-row"><span class="dt-lbl">3 · En tu pantalla</span><div>Restaura <strong>María González</strong> al instante.</div></div>
       </div>
       <div class="modal-foot">
-        <button class="btn-ghost press" id="obSkip">Saltar tutorial</button>
-        <button class="btn-accent press" id="obNext1">Siguiente: Elegir profesión →</button>
+        <button class="btn-ghost press" id="obSkip">Saltar</button>
+        <button class="btn-accent press" id="obNext1">Siguiente →</button>
       </div>`;
     document.getElementById("obSkip")!.onclick = closeOnboarding;
     document.getElementById("obNext1")!.onclick = () => {
@@ -758,22 +762,22 @@ function renderOnboarding() {
     const allProfs = Object.values(PROFILES);
     card.innerHTML = `
       <div class="step-dots">${dots}</div>
-      <h2>Paso 2 — ¿Cuál es tu profesión o área?</h2>
-      <p class="sub">Ajusta las reglas automáticas de cumplimiento (preserva montos en $ para CPAs, citas legales para abogados y códigos médicos para doctores).</p>
+      <h2>Elige tu perfil.</h2>
+      <p class="sub">Activa reglas de cumplimiento automáticas.</p>
       <div class="prof-grid">
         ${allProfs
           .map(
             (p: Profile) => `
           <button class="prof-card press ${p.id === engine.profile.id ? "selected" : ""}" data-ob-prof="${esc(p.id)}">
             <strong>${esc(lang === "es" ? p.name_es : p.name_en)}</strong>
-            <span>${esc(lang === "es" ? p.description_es : p.description_en)}</span>
+            <span>${esc(PROFILE_TAGS[p.id]?.[lang] || "")}</span>
           </button>`,
           )
           .join("")}
       </div>
       <div class="modal-foot">
         <button class="btn-ghost press" id="obBack0">← Atrás</button>
-        <button class="btn-accent press" id="obNext2">Siguiente: Conectar IA →</button>
+        <button class="btn-accent press" id="obNext2">Siguiente →</button>
       </div>`;
     card.querySelectorAll<HTMLElement>("[data-ob-prof]").forEach((btn) => {
       btn.onclick = async () => {
@@ -792,17 +796,21 @@ function renderOnboarding() {
   } else {
     card.innerHTML = `
       <div class="step-dots">${dots}</div>
-      <h2>Paso 3 — Empieza ahora mismo</h2>
-      <p class="sub">Puedes usar Veil de 3 maneras: con tu llave de <strong>Claude / OpenAI / Gemini</strong>, con tu IA local (<strong>OmniRoute / Ollama / Servidor de Firma</strong>), o con el <strong>Puente CoCounsel / Web</strong> usando tu suscripción actual de ChatGPT, Claude.ai o Thomson Reuters.</p>
-      <div class="banner-info" style="margin-bottom:14px">
-        <strong>Sin API key todavía:</strong> Empieza ahora mismo en <strong>Modo Prueba Local</strong> (0 bytes enviados) para comprobar que tus datos se ocultan y restauran, o conecta tu IA en 30 segundos.
+      <h2>Todo listo.</h2>
+      <p class="sub">Prueba offline ahora mismo o conecta tu IA preferida.</p>
+      <div class="prof-grid" style="margin-bottom:4px">
+        <button class="prof-card press" id="obConnect">
+          <strong>Conectar IA</strong>
+          <span>Claude · OpenAI · Gemini · Ollama · OmniRoute</span>
+        </button>
+        <button class="prof-card press" id="obBridge">
+          <strong>Puente CoCounsel / Web</strong>
+          <span>Usa tu suscripción actual sin API key</span>
+        </button>
       </div>
       <div class="modal-foot">
         <button class="btn-ghost press" id="obBack1">← Atrás</button>
-        <div style="display:flex;gap:8px">
-          <button class="btn-ghost press" id="obConnect">Conectar IA</button>
-          <button class="btn-accent press" id="obDone">Ir al Chat →</button>
-        </div>
+        <button class="btn-accent press" id="obDone">Empezar →</button>
       </div>`;
     document.getElementById("obBack1")!.onclick = () => {
       onboardingStep = 1;
@@ -811,6 +819,10 @@ function renderOnboarding() {
     document.getElementById("obConnect")!.onclick = () => {
       closeOnboarding();
       openDrawer("settings");
+    };
+    document.getElementById("obBridge")!.onclick = () => {
+      closeOnboarding();
+      openDrawer("bridge");
     };
     document.getElementById("obDone")!.onclick = closeOnboarding;
   }
@@ -826,17 +838,13 @@ function renderProvidersSelect() {
   if (mobProv) mobProv.innerHTML = optsHtml;
 
   const p = providers.find((x) => x.id === selectedProviderId);
-  const hint = document.getElementById("composerModelHint")!;
+  const btn = document.getElementById("composerModelBtn")!;
   if (selectedProviderId === "demo") {
-    hint.textContent = lang === "es" ? "Modo Prueba" : "Demo Mode";
+    btn.textContent = lang === "es" ? "Modo Prueba" : "Demo Mode";
   } else if (p && !p.configured && !p.running && p.requiresKey) {
-    hint.innerHTML = `<a href="#" id="lnkCfgKey" style="color:var(--accent);font-weight:600">Conectar ${esc(p.id)}</a>`;
-    document.getElementById("lnkCfgKey")!.onclick = (e) => {
-      e.preventDefault();
-      openDrawer("settings");
-    };
+    btn.textContent = `Conectar ${p.id}`;
   } else {
-    hint.textContent = p?.defaultModel || "";
+    btn.textContent = p?.defaultModel || p?.id || "IA";
   }
 }
 
@@ -844,7 +852,6 @@ function renderAll() {
   const totals = audit.totalsByCategory();
   const totalProtected = Object.values(totals).reduce((a, b) => a + b, 0);
 
-  // Header & mobile profile dropdowns
   const profHtml = Object.values(PROFILES)
     .map((p) => `<option value="${esc(p.id)}" ${p.id === engine.profile.id ? "selected" : ""}>${esc(lang === "es" ? p.name_es : p.name_en)}</option>`)
     .join("");
@@ -855,14 +862,12 @@ function renderAll() {
   renderProvidersSelect();
   document.getElementById("sideProtectedCount")!.textContent = String(totalProtected);
   document.getElementById("sideDocCount")!.textContent = String(documents.length);
-  document.getElementById("headerShieldText")!.textContent = totalProtected
-    ? `${totalProtected} protegidos · 0 fugas`
-    : "0 fugas · Local";
+  document.getElementById("headerShieldText")!.textContent = totalProtected ? `${totalProtected} ocultos` : "0 fugas";
 
   // Sidebar file list
   const sfl = document.getElementById("sideFileList")!;
   if (!documents.length) {
-    sfl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:4px 8px">${lang === "es" ? "Aún sin archivos" : "No files yet"}</div>`;
+    sfl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:3px 8px">${lang === "es" ? "Sin archivos" : "No files"}</div>`;
   } else {
     sfl.innerHTML = documents
       .map((d, i) => {
@@ -871,7 +876,7 @@ function renderAll() {
           <div class="file-mini press" data-inspect-idx="${i}">
             <div style="min-width:0">
               <div class="file-mini-name" title="${esc(d.filename)}">${esc(d.filename)}</div>
-              <div class="file-mini-meta">${esc(d.file_type.toUpperCase())} · ${n} protegidos</div>
+              <div class="file-mini-meta">${esc(d.file_type.toUpperCase())} · ${n}</div>
             </div>
             <button class="icon-btn" style="width:26px;height:26px" title="Descargar copia segura" data-dl-idx="${i}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -900,11 +905,11 @@ function renderAll() {
   documents.forEach((d, i) => {
     const n = Object.values(d.audit.category_counts).reduce((a, b) => a + b, 0);
     chips.push(
-      `<button class="att-chip press" data-chip-doc="${i}"><span>${esc(d.filename)}</span><span style="opacity:.75">· ${n} ✓</span></button>`,
+      `<button class="att-chip press" data-chip-doc="${i}"><span>${esc(d.filename)}</span><span style="opacity:.75">· ${n}</span></button>`,
     );
   });
   engine.customTerms.forEach((c) => {
-    const label = screenShare ? "Término oculto" : c.term;
+    const label = screenShare ? "Oculto" : c.term;
     chips.push(
       `<button class="att-chip press" style="background:var(--blue-soft);border-color:var(--blue-border);color:var(--blue-ink)" data-chip-shield="1"><span>${esc(label)} → ${esc(c.token)}</span></button>`,
     );
@@ -925,7 +930,6 @@ function renderAll() {
     strip.style.display = "none";
   }
 
-  document.getElementById("composerDisclaimer")!.textContent = lang === "es" ? engine.profile.disclaimer_es : engine.profile.disclaimer_en;
   renderChatStage();
   if (activeDrawer) renderActiveDrawer();
 }
@@ -933,39 +937,36 @@ function renderAll() {
 function renderChatStage() {
   const inner = document.getElementById("chatInner")!;
   const prompts = lang === "es" ? engine.profile.quick_prompts_es : engine.profile.quick_prompts_en;
-  const titles =
+  const labels =
     lang === "es"
-      ? ["Resumir y hallazgos clave", "Detectar errores o duplicados", "Análisis profesional completo"]
-      : ["Summarize key findings", "Spot errors or duplicates", "Full professional analysis"];
+      ? ["Resumir hallazgos", "Detectar errores", "Informe ejecutivo"]
+      : ["Summarize", "Spot risks", "Executive memo"];
 
   if (!chat.length) {
     inner.innerHTML = `
       <div class="welcome">
-        <div class="welcome-badge"><span class="pulse-dot"></span><span>${esc(t("welcomeBadge"))}</span></div>
-        <h1>${esc(t("welcomeTitle"))}</h1>
-        <p>${esc(t("welcomeSub"))}</p>
-        <div class="welcome-drop press" id="welcomeDropBtn">
-          <div class="welcome-drop-left">
-            <div class="wd-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            </div>
-            <div><strong>${esc(t("dropCtaTitle"))}</strong><span>${esc(t("dropCtaSub"))}</span></div>
-          </div>
-          <span class="btn-accent" style="padding:7px 12px;font-size:12px">Subir</span>
+        <div class="hero-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
         </div>
-        <div class="starter-grid">
+        <h1>${esc(t("welcomeTitle"))}</h1>
+        <p class="welcome-sub"><span class="pulse-dot"></span><span>${esc(t("welcomeSub"))}</span></p>
+        <div class="quick-pill-row">
+          <button class="quick-pill primary-pill press" id="welcomeUploadBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>${esc(t("uploadPill"))}</span>
+          </button>
           ${prompts
             .map(
-              (p, idx) => `
-            <button class="starter-card press" data-quick-idx="${idx}">
-              <strong>${esc(titles[idx] || "Acción rápida")}</strong>
-              <span>${esc(p)}</span>
+              (_p, idx) => `
+            <button class="quick-pill press" data-quick-idx="${idx}">
+              <span>${esc(labels[idx] || "Analizar")}</span>
             </button>`,
             )
             .join("")}
         </div>
+        <div class="format-hint">${esc(t("formatHint"))}</div>
       </div>`;
-    document.getElementById("welcomeDropBtn")!.onclick = () => document.getElementById("fileInput")!.click();
+    document.getElementById("welcomeUploadBtn")!.onclick = () => document.getElementById("fileInput")!.click();
     inner.querySelectorAll<HTMLElement>("[data-quick-idx]").forEach((b) => {
       b.onclick = () => handleSendChat(prompts[Number(b.dataset.quickIdx)]);
     });
@@ -979,23 +980,23 @@ function renderChatStage() {
         return `
           <div class="msg-row user">
             <div class="msg-bubble-user">${esc(text)}</div>
-            <div class="msg-sent-sub">Enviado a la IA como: <code>${esc(m.content_tokens.slice(0, 110))}${m.content_tokens.length > 110 ? "…" : ""}</code></div>
+            <div class="msg-sent-sub">IA vio: <code>${esc(m.content_tokens.slice(0, 96))}${m.content_tokens.length > 96 ? "…" : ""}</code></div>
           </div>`;
       }
       return `
         <div class="msg-row">
           <div class="msg-ai-wrap">
             <div class="ai-avatar">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
             <div class="msg-ai-card">
               ${renderMarkdown(text)}
               <div class="msg-actions">
-                <span>Guard: 0 fugas · ${esc(m.provider)}/${esc(m.model)} · ${m.tokens_in_prompt} protegidos</span>
+                <span>0 fugas · ${esc(m.model)} · ${m.tokens_in_prompt} ocultos</span>
                 <div class="msg-action-btns">
                   <button class="chip-action press" data-copy-msg="${idx}">Copiar</button>
-                  <button class="chip-action press" data-docx-msg="${idx}">Word (.docx)</button>
-                  <button class="chip-action press" data-proof-msg="${idx}">Ver seudónimos</button>
+                  <button class="chip-action press" data-docx-msg="${idx}">Word</button>
+                  <button class="chip-action press" data-proof-msg="${idx}">Ver códigos</button>
                 </div>
               </div>
               <div id="pf-${idx}" class="proof-box" style="display:none">${highlightTokens(esc(m.content_tokens))}</div>
@@ -1009,7 +1010,7 @@ function renderChatStage() {
     b.onclick = () => {
       const m = chat[Number(b.dataset.copyMsg)];
       const txt = screenShare ? m.content_tokens : m.content_real;
-      navigator.clipboard.writeText(txt).then(() => showToast("Copiado limpio — listo para Word o Email"));
+      navigator.clipboard.writeText(txt).then(() => showToast("Copiado"));
     };
   });
   inner.querySelectorAll<HTMLElement>("[data-docx-msg]").forEach((b) => {
@@ -1017,8 +1018,8 @@ function renderChatStage() {
       const idx = Number(b.dataset.docxMsg);
       const m = chat[idx];
       const txt = screenShare ? m.content_tokens : m.content_real;
-      const blob = await buildWordDocxBlob(`Análisis Veil Shield (${engine.profile.name_es})`, txt);
-      downloadBlob(blob, `veil_analisis_${sessionId}_${idx}.docx`);
+      const blob = await buildWordDocxBlob(`Veil by Mikel Media (${engine.profile.name_es})`, txt);
+      downloadBlob(blob, `veil_${sessionId}_${idx}.docx`);
     };
   });
   inner.querySelectorAll<HTMLElement>("[data-proof-msg]").forEach((b) => {
@@ -1045,104 +1046,71 @@ function renderActiveDrawer() {
 function renderHowDrawer() {
   const el = document.getElementById("drawerHowBody")!;
   el.innerHTML = `
-    <div class="banner-ok">
-      <strong>Arquitectura Zero-Knowledge de Veil by Mikel Media:</strong> Todo el escaneo de Excel, Word, PDF, OCR y seudonimización ocurre <strong>dentro de la memoria RAM de tu dispositivo</strong>. Tus archivos originales jamás tocan los servidores de Mikel Media ni los de la IA.
-    </div>
-
-    <!-- RESPONSIVE FLOWCHART DIAGRAM -->
     <div class="flow-zone">
-      <div class="flow-zone-title">
-        <span class="pulse-dot"></span>
-        <span>ZONA 100% LOCAL · TU COMPUTADORA O TELÉFONO</span>
-      </div>
-
+      <div class="flow-zone-title"><span class="pulse-dot"></span><span>100% EN TU DISPOSITIVO</span></div>
       <div class="flow-steps-grid">
-        <div class="flow-node">
-          <span class="fn-step">Paso 1 · Ingesta</span>
-          <strong>Tus Archivos</strong>
-          <span>Excel, Word, PDF, fotos, CSV y QuickBooks (.qbo/.ofx) se leen en tu RAM.</span>
-        </div>
-        <div class="flow-node">
-          <span class="fn-step">Paso 2 · OCR + Higiene</span>
-          <strong>Lectura y Metadatos</strong>
-          <span>OCR local para PDFs escaneados y limpieza de autor/empresa (Regla 4.4 PR).</span>
-        </div>
-        <div class="flow-node">
-          <span class="fn-step">Paso 3 · Motor Veil</span>
-          <strong>Seudonimización</strong>
-          <span>Nombres, SSN, EIN, SURI, cuentas, casos y MRN cambian a códigos seguros.</span>
-        </div>
-        <div class="flow-node" style="border-color:var(--accent)">
-          <span class="fn-step">Paso 4 · Guard</span>
-          <strong>Fail-Closed ✓</strong>
-          <span>Escáner independiente verifica 0 fugas antes de permitir cualquier salida.</span>
-        </div>
+        <div class="flow-node"><span class="fn-step">1</span><strong>Archivo</strong><span>Excel, Word, PDF, Fotos</span></div>
+        <div class="flow-node"><span class="fn-step">2</span><strong>OCR Local</strong><span>Limpia metadatos</span></div>
+        <div class="flow-node"><span class="fn-step">3</span><strong>Seudónimos</strong><span>Oculta PII / PHI</span></div>
+        <div class="flow-node" style="border-color:var(--accent)"><span class="fn-step">4</span><strong>Guard ✓</strong><span>Verifica 0 fugas</span></div>
       </div>
-
       <div class="flow-example">
-        <div style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Transformación local (montos en $ y leyes quedan intactos)</div>
-        <div>María González · <code>584-22-9183</code> · <strong>$65,400</strong> &nbsp;→&nbsp; <span class="tok-pill">First_Ab12 Last_Ab12</span> · <span class="tok-pill">SSN_ab12</span> · <strong>$65,400</strong></div>
+        María González · <code>584-22-9183</code> · <strong>$65,400</strong> &nbsp;→&nbsp;
+        <span class="tok-pill">First_Ab12 Last_Ab12</span> · <span class="tok-pill">SSN_ab12</span> · <strong>$65,400</strong>
       </div>
     </div>
 
-    <div class="flow-boundary"><span>FRONTERA DE PRIVACIDAD · SALEN SOLO SEUDÓNIMOS</span></div>
+    <div class="flow-boundary"><span>FRONTERA DE PRIVACIDAD</span></div>
 
     <div class="flow-arrow-down">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-      <span>Solo códigos consistentes + montos reales + citas legales</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+      <span>Solo seudónimos + montos intactos</span>
     </div>
 
     <div class="flow-zone-blue">
-      <div class="flow-zone-title">PASO 5 · TU IA ELEGIDA (NUNCA VE DATOS REALES)</div>
-      <strong style="font-size:14px">Claude · OpenAI · Gemini · OmniRoute · Ollama Local · Servidor de Firma · Puente CoCounsel</strong>
-      <span style="font-size:12px;color:var(--ink-2);line-height:1.45">La IA analiza totales, contratos, leyes y patrones trabajando exclusivamente con los seudónimos — nunca sabe de qué persona, cliente o paciente se trata.</span>
+      <div class="flow-zone-title">5 · TU IA (NUNCA VE DATOS REALES)</div>
+      <strong style="font-size:13px">Claude · OpenAI · Gemini · OmniRoute · Ollama · CoCounsel</strong>
     </div>
 
     <div class="flow-arrow-down">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-      <span>Respuesta con seudónimos regresa a tu dispositivo</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+      <span>Regresa a tu navegador</span>
     </div>
 
     <div class="flow-zone">
-      <div class="flow-zone-title">PASO 6 · REGRESO 100% LOCAL EN TU PANTALLA</div>
+      <div class="flow-zone-title">6 · RESTAURADO LOCALMENTE</div>
       <div class="flow-return-grid">
-        <div class="flow-node">
-          <span class="fn-step">Rehidratación</span>
-          <strong>Nombres Reales Restaurados</strong>
-          <span>Veil vuelve a colocar los nombres reales solo en tu pantalla (o los oculta con <em>Modo Zoom</em>). Exportable a Word (.docx).</span>
-        </div>
-        <div class="flow-node">
-          <span class="fn-step">Evidencia</span>
-          <strong>Certificado Zero-PII</strong>
-          <span>HTML imprimible a PDF + JSON con SHA-256, categorías protegidas y prueba Guard: 0 fugas para auditorías.</span>
-        </div>
+        <div class="flow-node"><strong>Nombres reales</strong><span>Solo en tu pantalla · Exporta Word</span></div>
+        <div class="flow-node"><strong>Certificado Zero-PII</strong><span>PDF / JSON con SHA-256</span></div>
       </div>
     </div>
 
-    <div class="flow-legend">
-      <div class="legal-sec">
-        <h3>Lo que NUNCA sale de tu dispositivo</h3>
+    <details class="acc-item">
+      <summary>Qué nunca sale de tu dispositivo</summary>
+      <div class="acc-body">
         <ul>
-          <li>Tus archivos originales (Excel, Word, PDF, escaneos, fotos).</li>
-          <li>Nombres reales, SSN/ITIN/EIN, cuentas bancarias, direcciones, expedientes judiciales, escrituras y récords médicos (MRN).</li>
-          <li>Metadatos ocultos de autor o empresa de tus documentos.</li>
-          <li>La bóveda de correspondencia (solo vive en tu memoria RAM y desaparece al cerrar o iniciar un nuevo chat).</li>
+          <li>Archivos originales (Excel, Word, PDF, fotos).</li>
+          <li>Nombres, SSN/ITIN/EIN, cuentas, casos, direcciones y MRN.</li>
+          <li>Metadatos ocultos de autor/empresa (Regla 4.4 PR).</li>
+          <li>Bóveda de códigos (solo RAM; se borra al cerrar).</li>
         </ul>
       </div>
-      <div class="legal-sec">
-        <h3>Lo que SÍ ve la IA para poder analizar</h3>
+    </details>
+
+    <details class="acc-item">
+      <summary>Qué sí ve la IA para analizar</summary>
+      <div class="acc-body">
         <ul>
-          <li>Seudónimos consistentes (<code>First_Ab12</code>, <code>SSN_ab12</code>, <code>CASE_ab12</code>) para relacionar filas y personas.</li>
-          <li>Montos monetarios (<code>$65,400.00</code>), balances y años fiscales intactos para que cuadre números exactos.</li>
-          <li>Citas legales (<code>Regla 1.19</code>, <code>31 L.P.R.A.</code>) y códigos médicos (<code>ICD-10</code> / <code>CPT</code>).</li>
-          <li>Si usas <strong>Ollama</strong> o <strong>Modo Prueba Local</strong>, ni siquiera esos seudónimos salen de tu computadora.</li>
+          <li>Seudónimos consistentes (<code>First_Ab12</code>, <code>SSN_ab12</code>).</li>
+          <li>Montos monetarios (<code>$65,400</code>) y fechas fiscales intactas.</li>
+          <li>Citas legales y códigos médicos (ICD-10 / CPT).</li>
         </ul>
       </div>
-    </div>
+    </details>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn-accent press" id="btnHowToTutorial">Ver tutorial interactivo (3 pasos)</button>
-      <button class="btn-ghost press" id="btnHowToLegal">Leer Términos y Política de Privacidad</button>
+      <button class="btn-accent press" id="btnHowToTutorial">Ver guía rápida</button>
+      <button class="btn-ghost press" id="btnHowToLegal">Privacidad y Términos</button>
     </div>`;
 
   document.getElementById("btnHowToTutorial")!.onclick = () => {
@@ -1155,37 +1123,41 @@ function renderHowDrawer() {
 function renderLegalDrawer() {
   const el = document.getElementById("drawerLegalBody")!;
   el.innerHTML = `
-    <div class="banner-info">
-      <strong>Veil by Mikel Media (veil.mikel.media)</strong> · Última actualización: 2026.<br>
-      Al utilizar esta aplicación aceptas los siguientes Términos de Uso y Política de Privacidad.
+    <div class="banner-ok">
+      <strong>Veil by Mikel Media</strong> · Arquitectura Zero-Knowledge (2026)
     </div>
 
-    <div class="legal-sec">
-      <h3>1. Política de Privacidad — Arquitectura Zero-Knowledge</h3>
-      <ul>
-        <li><strong>Procesamiento 100% en tu dispositivo:</strong> Todo archivo que cargues (Excel, Word, PDF, imágenes, CSV, QuickBooks) es leído, sometido a OCR y seudonimizado exclusivamente en la memoria RAM de tu navegador. <strong>Mikel Media nunca recibe, almacena ni tiene acceso a tus archivos originales ni a los datos de tus clientes.</strong></li>
-        <li><strong>Almacenamiento local opcional:</strong> Tus preferencias (tema Light/Dark/Auto, tutorial visto) y cualquier API key o URL de servidor que decidas guardar se almacenan únicamente en el <code>localStorage</code> de tu propio navegador. Puedes borrarlo por completo en cualquier momento con el botón de abajo.</li>
-        <li><strong>Relay CORS sin estado (<code>/api/llm</code>):</strong> Cuando conectas ciertos proveedores en la nube (como OpenAI o un servidor corporativo sin cabeceras CORS), el navegador puede utilizar un puente técnico sin estado alojado en Vercel que reenvía <em>exclusivamente el texto ya seudonimizado y verificado por Guard</em> hacia el proveedor que tú elegiste. Dicho puente no guarda registros (<em>zero-logging</em>), no almacena llaves y no retiene contenido.</li>
-        <li><strong>Certificado de Auditoría Zero-PII:</strong> Los reportes HTML y JSON generados por Veil contienen únicamente hashes criptográficos SHA-256 y conteos agregados por categoría — nunca datos reales.</li>
-      </ul>
-    </div>
+    <details class="acc-item" open>
+      <summary>1. Política de Privacidad</summary>
+      <div class="acc-body">
+        <ul>
+          <li><strong>100% local:</strong> Archivos, OCR y seudonimización corren en la RAM de tu dispositivo. Mikel Media jamás recibe ni almacena tus archivos.</li>
+          <li><strong>Llaves locales:</strong> API keys y preferencias viven únicamente en tu navegador (<code>localStorage</code>).</li>
+          <li><strong>Relay CORS sin estado (<code>/api/llm</code>):</strong> Solo reenvía texto ya seudonimizado y verificado por Guard cuando el proveedor requiere proxy; zero-logging.</li>
+          <li><strong>Certificados Zero-PII:</strong> Solo hashes SHA-256 y conteos agregados.</li>
+        </ul>
+      </div>
+    </details>
 
-    <div class="legal-sec">
-      <h3>2. Términos y Condiciones de Uso</h3>
-      <ul>
-        <li><strong>Herramienta técnica de apoyo ("Tal cual" / As-Is):</strong> Veil by Mikel Media se provee como una capa técnica de defensa en profundidad para reducir el riesgo de exposición de datos sensibles. Ningún algoritmo automático garantiza detección del 100% en texto libre no estructurado; por ello Veil te ofrece la vista <strong>"Qué ve la IA"</strong> y el botón <strong>"Ocultar nombre/selección"</strong> para verificación previa.</li>
-        <li><strong>Responsabilidad profesional indelegable:</strong> Esta aplicación <strong>no constituye asesoramiento legal, notarial, contable, contributivo ni médico</strong>. Todo profesional es exclusivamente responsable de revisar, validar y aprobar tanto el contenido redactado como cualquier salida generada por inteligencia artificial antes de entregarla a clientes, agencias o tribunales (incluyendo la <strong>Regla 1.19 Com. [7] y Regla 3.3 de las Reglas de Conducta Profesional de Puerto Rico</strong>, <strong>IRS Pub 4557 / IRC § 7216</strong> y <strong>FINRA</strong>).</li>
-        <li><strong>Cumplimiento HIPAA y proveedores externos:</strong> Cuando trabajes con información protegida de salud (PHI) bajo HIPAA u otras normativas estrictas, debes asegurarte además de contar con los acuerdos correspondientes (ej. BAA / Zero Data Retention) con tu proveedor de IA externo o utilizar un modelo 100% local (como Ollama).</li>
-        <li><strong>Limitación de responsabilidad:</strong> En la máxima medida permitida por ley, Mikel Media no será responsable por daños indirectos, incidentales o consecuentes derivados del uso indebido de la herramienta, configuraciones de proveedores de terceros o falta de revisión profesional.</li>
-        <li><strong>Propiedad intelectual y licencia:</strong> La marca, diseño e interfaz de <strong>Veil by Mikel Media</strong> pertenecen a Mikel Media. El motor base abierto de seudonimización mantiene su atribución bajo licencia <strong>Apache-2.0</strong>.</li>
-      </ul>
-    </div>
+    <details class="acc-item">
+      <summary>2. Términos y Responsabilidad Profesional</summary>
+      <div class="acc-body">
+        <ul>
+          <li><strong>Apoyo técnico (As-Is):</strong> Capa de defensa en profundidad. Verifica siempre en <em>Qué ve la IA</em> antes de enviar.</li>
+          <li><strong>Revisión indelegable:</strong> No constituye asesoría legal, contable ni médica. Todo profesional debe validar salidas de IA (Regla 1.19 y 3.3 PR, IRS Pub 4557, IRC § 7216, FINRA).</li>
+          <li><strong>HIPAA:</strong> Para PHI usa un modelo local (Ollama) o un proveedor con BAA / Zero Data Retention.</li>
+          <li><strong>Licencia:</strong> Marca e interfaz © Mikel Media. Motor base bajo licencia Apache-2.0.</li>
+        </ul>
+      </div>
+    </details>
 
-    <div class="legal-sec">
-      <h3>3. Control Total sobre tus Datos Locales</h3>
-      <p>Si compartes computadora o deseas limpiar cualquier API key y preferencia guardada en este navegador:</p>
-      <button class="btn-ghost press" style="color:var(--danger);border-color:rgba(220,38,38,0.35);margin-top:4px" id="btnWipeLocalData">Borrar todos los datos y llaves de este navegador</button>
-    </div>`;
+    <details class="acc-item">
+      <summary>3. Borrar datos locales</summary>
+      <div class="acc-body">
+        <p style="margin:0 0 10px">Elimina todas las API keys y preferencias guardadas en este navegador.</p>
+        <button class="btn-ghost press" style="color:var(--danger);border-color:rgba(220,38,38,0.35)" id="btnWipeLocalData">Borrar llaves y datos locales</button>
+      </div>
+    </details>`;
 
   document.getElementById("btnWipeLocalData")!.onclick = () => {
     localStorage.clear();
@@ -1193,7 +1165,7 @@ function renderLegalDrawer() {
     selectedProviderId = "demo";
     resetSession();
     closeDrawers();
-    showToast("Todos los datos locales y llaves fueron borrados de este navegador");
+    showToast("Datos locales y llaves borrados");
   };
 }
 
@@ -1209,62 +1181,54 @@ function renderShieldDrawer() {
 
   el.innerHTML = `
     <div>
-      <strong style="display:block;margin-bottom:8px">Perfil de Cumplimiento Activo</strong>
+      <div class="side-label" style="padding:0;margin-bottom:8px">Perfil activo</div>
       <div class="prof-grid">
         ${Object.values(PROFILES)
           .map(
             (p) => `
           <button class="prof-card press ${p.id === engine.profile.id ? "selected" : ""}" data-sh-prof="${esc(p.id)}">
             <strong>${esc(lang === "es" ? p.name_es : p.name_en)}</strong>
-            <span>${esc(lang === "es" ? p.description_es : p.description_en)}</span>
+            <span>${esc(PROFILE_TAGS[p.id]?.[lang] || "")}</span>
           </button>`,
           )
           .join("")}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">
-        ${engine.profile.frameworks.map((f) => `<span class="side-pill" style="background:var(--blue-soft);color:var(--blue-ink)">${esc(f)}</span>`).join("")}
-      </div>
     </div>
 
     <div>
-      <strong style="display:block;margin-bottom:6px">Ocultar un nombre o dato específico</strong>
-      <p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Detecta mayúsculas, minúsculas, con/sin acentos y nombre/apellido por separado en todos tus archivos.</p>
+      <div class="side-label" style="padding:0;margin-bottom:8px">Ocultar dato específico</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <input id="drawerTermInput" style="flex:1;min-width:170px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--code-surface)" placeholder="Ej. Mikel Martínez..." />
+        <input id="drawerTermInput" style="flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--code-surface)" placeholder="Ej. Mikel Martínez…" />
         <select id="drawerTermKind" style="padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface-solid)">
-          <option value="name">Persona / Nombre</option>
+          <option value="name">Persona</option>
           <option value="company">Empresa</option>
-          <option value="case_number">Caso / Expediente</option>
+          <option value="case_number">Caso</option>
           <option value="address">Dirección</option>
           <option value="secret">Otro</option>
         </select>
         <button class="btn-accent press" id="btnDrawerAddTerm">Ocultar</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
-        ${
-          engine.customTerms.length
-            ? engine.customTerms
-                .map(
-                  (c, idx) =>
-                    `<span class="term-chip">${esc(screenShare ? "[Oculto]" : c.term)} → <code>${esc(c.token)}</code> (${c.matches}) <button data-rm-term="${idx}">×</button></span>`,
-                )
-                .join("")
-            : '<span style="font-size:12px;color:var(--muted)">Sin términos manuales añadidos todavía.</span>'
-        }
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        ${engine.customTerms
+          .map(
+            (c, idx) =>
+              `<span class="term-chip">${esc(screenShare ? "Oculto" : c.term)} → <code>${esc(c.token)}</code> (${c.matches}) <button data-rm-term="${idx}">×</button></span>`,
+          )
+          .join("")}
       </div>
     </div>
 
     <div>
-      <strong style="display:block;margin-bottom:8px">Qué se está protegiendo y bajo qué normativa</strong>
+      <div class="side-label" style="padding:0;margin-bottom:8px">Entidades protegidas</div>
       ${
         rows.length
-          ? `<table class="clean-table"><thead><tr><th>Categoría</th><th>Cant.</th><th>Normativa</th></tr></thead><tbody>${rows
+          ? `<div class="table-wrap"><table class="clean-table"><thead><tr><th>Categoría</th><th>Cant.</th><th>Normativa</th></tr></thead><tbody>${rows
               .map(
                 (r) =>
                   `<tr><td><strong>${esc(r.label)}</strong></td><td><span class="side-pill ok">${r.count}</span></td><td style="font-size:11.5px;color:var(--muted)">${esc(r.law)}</td></tr>`,
               )
-              .join("")}</tbody></table>`
-          : '<div style="font-size:12.5px;color:var(--muted)">Sube un archivo en el chat para ver el desglose exacto de entidades protegidas.</div>'
+              .join("")}</tbody></table></div>`
+          : '<div style="font-size:12.5px;color:var(--muted)">Sube un archivo para ver el desglose.</div>'
       }
     </div>`;
 
@@ -1285,7 +1249,7 @@ function renderShieldDrawer() {
 function renderInspectorDrawer() {
   const el = document.getElementById("drawerInspectorBody")!;
   if (!documents.length) {
-    el.innerHTML = `<div class="banner-info">Sube un archivo Excel, Word, PDF o foto en el chat para comparar aquí tu documento original contra la versión protegida que ve la IA.</div>`;
+    el.innerHTML = `<div class="banner-info">Sube un archivo en el chat para comparar original vs. protegido.</div>`;
     return;
   }
   const doc = documents[selectedDocIdx] || documents[0];
@@ -1297,9 +1261,9 @@ function renderInspectorDrawer() {
     .join("");
   const warns = doc.audit.warnings.map((w) => `<div class="banner-warn">${esc(w)}</div>`).join("");
   const meta = doc.audit.metadata_stripped.length
-    ? `<div class="banner-ok"><strong>Metadatos eliminados (Regla 4.4 PR):</strong> ${esc(doc.audit.metadata_stripped.join(", "))}</div>`
+    ? `<div class="banner-ok"><strong>Metadatos limpiados:</strong> ${esc(doc.audit.metadata_stripped.join(", "))}</div>`
     : "";
-  const orig = screenShare ? "[Oculto en pantalla porque Modo Zoom está ACTIVO]" : doc.original_preview;
+  const orig = screenShare ? "[Modo Zoom activo]" : doc.original_preview;
 
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1310,13 +1274,13 @@ function renderInspectorDrawer() {
     <div class="split-grid">
       <div class="code-card">
         <div class="code-card-head" style="background:var(--accent-soft);color:var(--accent-ink)">
-          <span>EXACTAMENTE lo que ve la IA</span><span>Guard: 0 fugas</span>
+          <span>Lo que ve la IA</span><span>0 fugas</span>
         </div>
-        <pre>${highlightTokens(esc(doc.redacted_text || "(Sin texto)"))}</pre>
+        <pre>${highlightTokens(esc(doc.redacted_text || "(Vacío)"))}</pre>
       </div>
       <div class="code-card">
         <div class="code-card-head" style="background:var(--code-surface)">
-          <span>Tu archivo local (nunca sale)</span>
+          <span>Original local</span>
           <button class="chip-action press" id="btnMaskSel">Ocultar selección</button>
         </div>
         <pre>${esc(orig || "(Vacío)")}</pre>
@@ -1332,7 +1296,7 @@ function renderInspectorDrawer() {
   document.getElementById("btnInspDl")!.onclick = () => downloadBlob(doc.redacted_blob, doc.redacted_download_name);
   document.getElementById("btnMaskSel")!.onclick = () => {
     const sel = (window.getSelection?.()?.toString() || "").trim();
-    if (sel.length < 2) return showToast("Sombrea primero un nombre o dato en el panel derecho");
+    if (sel.length < 2) return showToast("Sombrea primero el texto a ocultar");
     handleAddCustomTerm(sel, "name");
   };
 }
@@ -1341,48 +1305,47 @@ function renderBridgeDrawer() {
   const el = document.getElementById("drawerBridgeBody")!;
   const allRedacted = documents.map((d) => `--- ${d.filename} ---\n${d.redacted_text}`).join("\n\n");
   const dlBtns = documents
-    .map((d, i) => `<button class="chip-action press" data-br-dl="${i}">⬇ ${esc(d.filename)} (seguro)</button>`)
+    .map((d, i) => `<button class="chip-action press" data-br-dl="${i}">${esc(d.filename)}</button>`)
     .join("");
   const restoredText = bridgeResult ? (screenShare ? bridgeResult.text_tokens : bridgeResult.text_real) : "";
 
   el.innerHTML = `
     <div class="banner-info">
-      <strong>¿Usas Thomson Reuters CoCounsel, Westlaw, Lexis+ AI, Harvey, UltraTax o ChatGPT web?</strong><br>
-      Usa este puente en 3 pasos para trabajar con tu suscripción actual <strong>sin revelar jamás la identidad ni datos sensibles de tu cliente</strong>.
+      Para <strong>Thomson Reuters CoCounsel</strong>, Westlaw, Lexis+, ChatGPT o Claude web sin API key.
     </div>
-    <div class="prof-card">
-      <strong>Paso 1 — Lleva la versión protegida a Thomson Reuters / plataforma externa</strong>
-      <span>Copia el texto seudonimizado o descarga tu copia limpia (.docx / .xlsx sin metadatos) y súbela a CoCounsel, Westlaw o ChatGPT/Claude web.</span>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn-accent press" style="padding:7px 12px;font-size:12px" id="btnBrCopyAll" ${allRedacted ? "" : "disabled"}>Copiar texto protegido</button>
+    <div class="prof-card" style="gap:8px">
+      <strong>1 · Lleva la copia protegida</strong>
+      <span>Copia o descarga tus archivos ya seudonimizados.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-accent press" style="padding:7px 12px;font-size:12px" id="btnBrCopyAll" ${allRedacted ? "" : "disabled"}>Copiar protegido</button>
         ${dlBtns}
       </div>
     </div>
-    <div class="prof-card">
-      <strong>Paso 2 — Pega aquí la respuesta externa con seudónimos</strong>
-      <textarea id="bridgeInput" rows="5" style="width:100%;margin-top:8px;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--code-surface);font-size:12.5px" placeholder="Pega aquí el análisis generado por Thomson Reuters CoCounsel, Westlaw, ChatGPT o Claude...">${esc(bridgeInputVal)}</textarea>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn-primary press" id="btnBrRestore">Restaurar nombres reales localmente</button>
+    <div class="prof-card" style="gap:8px">
+      <strong>2 · Pega la respuesta externa</strong>
+      <textarea id="bridgeInput" rows="4" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--code-surface);font-size:13px" placeholder="Pega aquí la respuesta con seudónimos…">${esc(bridgeInputVal)}</textarea>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary press" id="btnBrRestore">Restaurar nombres</button>
         <button class="btn-ghost press" id="btnBrClear">Limpiar</button>
       </div>
     </div>
     ${
       bridgeResult
-        ? `<div class="prof-card" style="border-color:var(--accent);background:var(--surface)">
+        ? `<div class="prof-card" style="border-color:var(--accent);gap:8px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <strong>Paso 3 — Restaurado en tu navegador (${bridgeResult.tokens_rehydrated} datos)</strong>
+              <strong>3 · Restaurado (${bridgeResult.tokens_rehydrated})</strong>
               <div style="display:flex;gap:6px">
-                <button class="chip-action press" id="btnBrCopyOut">Copiar limpio</button>
-                <button class="chip-action press" id="btnBrDocx">Exportar Word (.docx)</button>
+                <button class="chip-action press" id="btnBrCopyOut">Copiar</button>
+                <button class="chip-action press" id="btnBrDocx">Word</button>
               </div>
             </div>
-            <div style="margin-top:8px;padding:10px;border-radius:9px;background:var(--code-surface);border:1px solid var(--border);max-height:260px;overflow:auto">${renderMarkdown(restoredText)}</div>
+            <div style="padding:10px;border-radius:9px;background:var(--code-surface);border:1px solid var(--border);max-height:240px;overflow:auto">${renderMarkdown(restoredText)}</div>
           </div>`
         : ""
     }`;
 
   document.getElementById("btnBrCopyAll")!.onclick = () => {
-    navigator.clipboard.writeText(allRedacted).then(() => showToast("Texto protegido copiado — listo para pegar en CoCounsel / Claude / ChatGPT"));
+    navigator.clipboard.writeText(allRedacted).then(() => showToast("Copiado — listo para CoCounsel / Web"));
   };
   el.querySelectorAll<HTMLElement>("[data-br-dl]").forEach((b) => {
     b.onclick = () => {
@@ -1394,12 +1357,12 @@ function renderBridgeDrawer() {
   inp.oninput = () => (bridgeInputVal = inp.value);
   document.getElementById("btnBrRestore")!.onclick = () => {
     const raw = inp.value.trim();
-    if (!raw) return showToast("Pega primero la respuesta externa con seudónimos");
+    if (!raw) return showToast("Pega primero la respuesta externa");
     bridgeInputVal = raw;
     const reh = engine.rehydrate(raw);
     bridgeResult = { text_real: reh.text, text_tokens: raw, tokens_rehydrated: reh.count };
     renderBridgeDrawer();
-    showToast(`${reh.count} seudónimo(s) restaurado(s) localmente`);
+    showToast(`${reh.count} dato(s) restaurado(s)`);
   };
   document.getElementById("btnBrClear")!.onclick = () => {
     bridgeInputVal = "";
@@ -1407,11 +1370,11 @@ function renderBridgeDrawer() {
     renderBridgeDrawer();
   };
   const copyOut = document.getElementById("btnBrCopyOut");
-  if (copyOut) copyOut.onclick = () => navigator.clipboard.writeText(restoredText).then(() => showToast("Copiado limpio"));
+  if (copyOut) copyOut.onclick = () => navigator.clipboard.writeText(restoredText).then(() => showToast("Copiado"));
   const docxOut = document.getElementById("btnBrDocx");
   if (docxOut) {
     docxOut.onclick = async () => {
-      const blob = await buildWordDocxBlob("Documento Restaurado Localmente (Veil Shield)", restoredText);
+      const blob = await buildWordDocxBlob("Veil by Mikel Media — Restaurado", restoredText);
       downloadBlob(blob, `veil_restaurado_${sessionId}.docx`);
     };
   }
@@ -1421,22 +1384,19 @@ function renderAuditDrawer() {
   const a = audit.toObject();
   const el = document.getElementById("drawerAuditBody")!;
   el.innerHTML = `
-    <div class="banner-ok">
-      <strong>Evidencia Zero-PII:</strong> Registra hashes SHA-256, conteos por categoría, metadatos eliminados y verificación <code>Guard: 0 fugas</code> — <strong>jamás guarda datos reales</strong>.
-    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div class="prof-card"><span>Documentos protegidos</span><strong style="font-size:18px">${a.documents_processed}</strong></div>
-      <div class="prof-card"><span>Fugas / Leaks</span><strong style="font-size:18px;color:var(--accent)">${a.total_unrepaired_leaks}</strong></div>
+      <div class="prof-card"><span>Documentos</span><strong style="font-size:22px">${a.documents_processed}</strong></div>
+      <div class="prof-card"><span>Fugas</span><strong style="font-size:22px;color:var(--accent)">${a.total_unrepaired_leaks}</strong></div>
     </div>
-    <div class="prof-card">
-      <strong>Certificado Imprimible (HTML / Guardar como PDF)</strong>
-      <span>Ideal para archivar en el expediente del cliente o presentar en auditorías (Regla 1.19 PR, IRS Pub 4557, HIPAA, FINRA, SOC 2).</span>
-      <div style="margin-top:8px"><button class="btn-accent press" id="btnAudHtml">Abrir Certificado HTML / PDF</button></div>
+    <div class="prof-card" style="gap:8px">
+      <strong>Certificado HTML / PDF</strong>
+      <span>Hashes SHA-256 y evidencia Zero-PII para expedientes.</span>
+      <div><button class="btn-accent press" id="btnAudHtml">Abrir Certificado</button></div>
     </div>
-    <div class="prof-card">
-      <strong>Auditoría Técnica (JSON)</strong>
-      <span>Formato estructurado para equipos de IT, SIEM o sistemas corporativos de SOC 2 / ISO 27001.</span>
-      <div style="margin-top:8px"><button class="btn-primary press" id="btnAudJson">Descargar JSON</button></div>
+    <div class="prof-card" style="gap:8px">
+      <strong>Reporte JSON</strong>
+      <span>Para auditoría técnica IT / SOC 2 / ISO 27001.</span>
+      <div><button class="btn-primary press" id="btnAudJson">Descargar JSON</button></div>
     </div>`;
   document.getElementById("btnAudHtml")!.onclick = () => openBlobNewTab(audit.toHtml());
   document.getElementById("btnAudJson")!.onclick = () =>
@@ -1449,89 +1409,101 @@ function renderSettingsDrawer() {
   const localIds = ["omniroute", "ollama", "lmstudio"];
   const cloudIds = ["anthropic", "openai", "gemini"];
   const tips: Record<string, string> = {
-    omniroute: "Router local OpenAI-compatible (puerto por defecto 20128)",
-    ollama: "IA 100% offline en tu Mac/PC (puerto 11434; inicia con OLLAMA_ORIGINS=* para acceso web)",
-    lmstudio: "LM Studio / vLLM / llama.cpp local (puerto 1234 con CORS habilitado)",
-    anthropic: "console.anthropic.com → API Keys (Claude)",
-    openai: "platform.openai.com → API Keys (GPT-4.1 / GPT-4o)",
-    gemini: "aistudio.google.com → Get API Key (Gemini)",
+    omniroute: "Puerto 20128 · OpenAI-compatible",
+    ollama: "Puerto 11434 · 100% offline",
+    lmstudio: "Puerto 1234 · LM Studio / vLLM",
+    anthropic: "console.anthropic.com",
+    openai: "platform.openai.com",
+    gemini: "aistudio.google.com",
   };
 
-  const renderLocal = (pid: string) => {
-    const p = byId[pid];
-    return `
-      <div class="prof-card" style="gap:7px">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong>${esc(p.name)}</strong>
-          <span class="side-pill ${p.running ? "ok" : ""}">${p.running ? `Conectado (${p.models.length})` : "Local"}</span>
-        </div>
-        <span>${esc(tips[pid])}</span>
-        <div class="key-input-row">
-          <input id="url-${pid}" value="${esc(p.baseUrl)}" placeholder="http://127.0.0.1:..." />
-          <input id="mdl-${pid}" value="${esc(p.defaultModel)}" placeholder="modelo" style="max-width:140px" />
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${pid !== "ollama" ? `<input type="password" id="key-${pid}" placeholder="API Key (opcional)" style="flex:1;min-width:130px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--code-surface)" />` : ""}
-          <button class="btn-ghost press" style="padding:6px 10px;font-size:12px" data-test-p="${pid}">Probar</button>
-          <button class="btn-primary press" style="padding:6px 11px;font-size:12px" data-save-p="${pid}">Guardar</button>
-        </div>
-      </div>`;
-  };
-
-  const comp = byId.company;
-  el.innerHTML = `
-    <div class="banner-info">
-      <strong>Tus llaves viven solo en tu navegador (localStorage):</strong> nunca se guardan en ninguna base de datos. Además, si usas proveedores en la nube, solo reciben <strong>seudónimos verificados por Guard</strong>.
-    </div>
-
-    <strong style="font-size:13px">1. Proveedores en la Nube (API Key propia)</strong>
-    <div>
+  let bodyHtml = "";
+  if (settingsTab === "cloud") {
+    bodyHtml = `
+      <div class="banner-info">Tus llaves viven solo en tu navegador. La IA solo recibe seudónimos.</div>
       ${cloudIds
         .map((pid) => {
           const p = byId[pid];
-          return `<div class="key-row" style="display:block">
+          return `
+            <div class="prof-card" style="gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>${esc(p.name)}</strong>
+                <span class="side-pill ${p.hasKey ? "ok" : ""}">${p.hasKey ? "Activa" : "Sin llave"}</span>
+              </div>
+              <span>${esc(tips[pid])}</span>
+              <div class="key-input-row">
+                <input type="password" id="key-${pid}" placeholder="API Key…" />
+                <button class="btn-primary press" style="padding:7px 12px;font-size:12px" data-save-key="${pid}">Guardar</button>
+              </div>
+            </div>`;
+        })
+        .join("")}`;
+  } else if (settingsTab === "local") {
+    bodyHtml = localIds
+      .map((pid) => {
+        const p = byId[pid];
+        return `
+          <div class="prof-card" style="gap:7px">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <div><strong>${esc(p.name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(tips[pid])}</div></div>
-              <span class="side-pill ${p.hasKey ? "ok" : ""}">${p.hasKey ? "Guardada ✓" : "Sin llave"}</span>
+              <strong>${esc(p.name)}</strong>
+              <span class="side-pill ${p.running ? "ok" : ""}">${p.running ? `${p.models.length} modelos` : "Local"}</span>
             </div>
+            <span>${esc(tips[pid])}</span>
             <div class="key-input-row">
-              <input type="password" id="key-${pid}" placeholder="Pega tu API key aquí..." />
-              <button class="btn-primary press" style="padding:7px 12px;font-size:12px" data-save-key="${pid}">Guardar</button>
+              <input id="url-${pid}" value="${esc(p.baseUrl)}" placeholder="http://127.0.0.1:…" />
+              <input id="mdl-${pid}" value="${esc(p.defaultModel)}" placeholder="modelo" style="max-width:130px" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${pid !== "ollama" ? `<input type="password" id="key-${pid}" placeholder="Key (opcional)" style="flex:1;min-width:120px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--code-surface)" />` : ""}
+              <button class="btn-ghost press" style="padding:6px 10px;font-size:12px" data-test-p="${pid}">Probar</button>
+              <button class="btn-primary press" style="padding:6px 11px;font-size:12px" data-save-p="${pid}">Guardar</button>
             </div>
           </div>`;
-        })
-        .join("")}
+      })
+      .join("");
+  } else if (settingsTab === "company") {
+    const comp = byId.company;
+    bodyHtml = `
+      <div class="prof-card" style="gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${esc(comp.name)}</strong>
+          <span class="side-pill ${comp.configured ? "ok" : ""}">${comp.configured ? "Activo" : "Sin configurar"}</span>
+        </div>
+        <span>VPC, Azure OpenAI, AWS Bedrock o LiteLLM corporativo.</span>
+        <div class="key-input-row">
+          <input id="url-company" value="${esc(comp.baseUrl)}" placeholder="https://ai.tu-firma.com/v1" />
+          <input id="mdl-company" value="${esc(comp.defaultModel)}" placeholder="modelo" style="max-width:130px" />
+        </div>
+        <div class="key-input-row">
+          <input type="password" id="key-company" placeholder="Token corporativo" />
+          <input id="hdr-company" value="${esc(comp.authHeader)}" placeholder="Authorization" style="max-width:130px" />
+        </div>
+        <div><button class="btn-accent press" style="padding:7px 14px;font-size:12px" data-save-p="company">Guardar</button></div>
+      </div>`;
+  } else {
+    bodyHtml = `
+      <div class="prof-card" style="gap:8px">
+        <strong>Thomson Reuters CoCounsel · Westlaw · ChatGPT / Claude Web</strong>
+        <span>Usa tu suscripción actual copiando los datos protegidos y restaurando los nombres localmente.</span>
+        <div><button class="btn-accent press" id="btnGoBridge">Abrir Puente →</button></div>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="seg-tabs" role="tablist">
+      <button class="seg-tab press ${settingsTab === "cloud" ? "active" : ""}" data-stab="cloud">Nube</button>
+      <button class="seg-tab press ${settingsTab === "local" ? "active" : ""}" data-stab="local">Local</button>
+      <button class="seg-tab press ${settingsTab === "company" ? "active" : ""}" data-stab="company">Empresa</button>
+      <button class="seg-tab press ${settingsTab === "bridge" ? "active" : ""}" data-stab="bridge">Web</button>
     </div>
+    ${bodyHtml}`;
 
-    <strong style="font-size:13px;margin-top:4px">2. Servidor Privado de tu Compañía / Bufete (VPC / Azure / Bedrock / LiteLLM)</strong>
-    <div class="prof-card" style="gap:7px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>${esc(comp.name)}</strong>
-        <span class="side-pill ${comp.configured ? "ok" : ""}">${comp.configured ? "Configurado ✓" : "Sin configurar"}</span>
-      </div>
-      <span>Conecta cualquier endpoint HTTPS OpenAI-compatible de tu empresa.</span>
-      <div class="key-input-row">
-        <input id="url-company" value="${esc(comp.baseUrl)}" placeholder="https://ai.tu-bufete.com/v1" />
-        <input id="mdl-company" value="${esc(comp.defaultModel)}" placeholder="modelo" style="max-width:145px" />
-      </div>
-      <div class="key-input-row">
-        <input type="password" id="key-company" placeholder="Token / API Key corporativa" />
-        <input id="hdr-company" value="${esc(comp.authHeader)}" placeholder="Authorization o api-key" style="max-width:155px" />
-      </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn-accent press" style="padding:6px 12px;font-size:12px" data-save-p="company">Guardar servidor</button>
-      </div>
-    </div>
-
-    <strong style="font-size:13px;margin-top:4px">3. Routers e IA Local en tu Mac/PC (OmniRoute / Ollama / LM Studio)</strong>
-    ${localIds.map(renderLocal).join("")}
-
-    <strong style="font-size:13px;margin-top:4px">4. Thomson Reuters CoCounsel, Westlaw, Lexis+ AI y ChatGPT/Claude Web</strong>
-    <div class="prof-card">
-      <strong>Puente Externo (Usa tu suscripción actual sin API keys)</strong>
-      <span>Copia tus archivos ya protegidos hacia Thomson Reuters CoCounsel, Westlaw, ChatGPT o Claude.ai y luego pega su respuesta para restaurar los nombres reales aquí.</span>
-      <div style="margin-top:8px"><button class="btn-accent press" style="padding:7px 12px;font-size:12px" id="btnGoBridge">Abrir Puente Externo →</button></div>
-    </div>`;
+  el.querySelectorAll<HTMLElement>("[data-stab]").forEach((b) => {
+    b.onclick = () => {
+      settingsTab = b.dataset.stab as SettingsTab;
+      renderSettingsDrawer();
+    };
+  });
 
   el.querySelectorAll<HTMLElement>("[data-save-key]").forEach((b) => {
     b.onclick = () => {
@@ -1542,7 +1514,7 @@ function renderSettingsDrawer() {
       providers = getProvidersSnapshot();
       selectedProviderId = pid;
       renderAll();
-      showToast(`Llave de ${pid} guardada localmente en tu navegador`);
+      showToast(`Llave de ${pid} guardada`);
     };
   });
 
@@ -1562,7 +1534,7 @@ function renderSettingsDrawer() {
       providers = getProvidersSnapshot();
       selectedProviderId = pid;
       renderAll();
-      showToast(`Configuración de ${pid} guardada`);
+      showToast(`${pid} guardado`);
     };
   });
 
@@ -1581,11 +1553,12 @@ function renderSettingsDrawer() {
       }
       renderProvidersSelect();
       renderSettingsDrawer();
-      showToast(res.ok ? `✓ Conectado a ${pid} (${res.models.length} modelos)` : `No se pudo conectar a ${pid} (verifica que corra localmente con CORS)`);
+      showToast(res.ok ? `Conectado a ${pid} (${res.models.length})` : `Sin conexión a ${pid}`);
     };
   });
 
-  document.getElementById("btnGoBridge")!.onclick = () => openDrawer("bridge");
+  const goBridge = document.getElementById("btnGoBridge");
+  if (goBridge) goBridge.onclick = () => openDrawer("bridge");
 }
 
 // -- Boot & Event Wiring -----------------------------------------------------
@@ -1599,11 +1572,8 @@ function applyLang() {
   const zBtn = document.getElementById("zoomBtn")!;
   zBtn.classList.toggle("on", screenShare);
   document.getElementById("zoomLbl")!.textContent = screenShare
-    ? lang === "es" ? "Modo Zoom: ON" : "Zoom Masking: ON"
-    : lang === "es" ? "Modo Zoom: OFF" : "Zoom Masking: OFF";
-  document.getElementById("zoomSub")!.textContent = screenShare
-    ? lang === "es" ? "Ocultando datos reales en tu pantalla" : "Hiding real values on screen"
-    : lang === "es" ? "Ves datos reales solo en tu PC" : "Real values shown locally";
+    ? lang === "es" ? "Modo Zoom: ON" : "Zoom Mask: ON"
+    : lang === "es" ? "Modo Zoom" : "Zoom Mask";
 }
 
 function mount() {
@@ -1613,7 +1583,6 @@ function mount() {
     if (themePref === "system") applyTheme();
   });
 
-  // Wire static controls
   const toggleSide = () => {
     const collapsed = document.getElementById("shell")!.classList.toggle("collapsed");
     document.getElementById("openSideBtn")!.style.display = collapsed ? "grid" : "none";
@@ -1641,7 +1610,7 @@ function mount() {
     screenShare = !screenShare;
     applyLang();
     renderAll();
-    showToast(screenShare ? "Modo Zoom ACTIVADO: ocultando datos reales en pantalla" : "Modo Zoom DESACTIVADO");
+    showToast(screenShare ? "Modo Zoom activado" : "Modo Zoom desactivado");
   };
   document.getElementById("btnTutorial")!.onclick = openOnboarding;
   document.getElementById("btnLang")!.onclick = () => {
@@ -1649,6 +1618,7 @@ function mount() {
     applyLang();
     renderAll();
   };
+
   (document.getElementById("headerProfileSelect") as HTMLSelectElement).onchange = (e) =>
     selectProfile((e.target as HTMLSelectElement).value);
   const mobProfEl = document.getElementById("mobileProfileSelect") as HTMLSelectElement | null;
@@ -1665,6 +1635,7 @@ function mount() {
       renderProvidersSelect();
     };
   }
+
   document.getElementById("btnAttach")!.onclick = () => document.getElementById("fileInput")!.click();
   (document.getElementById("fileInput") as HTMLInputElement).onchange = (e) =>
     handleUploadFiles((e.target as HTMLInputElement).files);
@@ -1730,7 +1701,6 @@ function mount() {
     }
   });
 
-  // Prefer any already-configured provider over demo
   const firstReady = providers.find((p) => p.configured && p.id !== "demo");
   if (firstReady) selectedProviderId = firstReady.id;
 
