@@ -464,8 +464,12 @@ async function processPdf(
   onStatus?: (msg: string) => void,
 ) {
   const pdfjs = await import("pdfjs-dist");
-  // Load PDF.js worker via Vite URL bundling
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+  // Load PDF.js worker via explicit override (Chrome Extension MV3) or Vite URL bundling
+  const overrideWorker = (globalThis as Record<string, unknown>).__VEIL_PDF_WORKER_SRC__;
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    typeof overrideWorker === "string" && overrideWorker
+      ? overrideWorker
+      : new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer.slice(0)) });
   const pdf = await loadingTask.promise;

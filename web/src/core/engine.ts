@@ -173,6 +173,18 @@ export class VeilEngine {
     return this.byToken.size;
   }
 
+  public exportTokenEntries(): Array<[string, string]> {
+    return Array.from(this.byToken.entries());
+  }
+
+  public importTokenPair(token: string, real: string, kind = "entity"): void {
+    const clean = real.trim();
+    if (!token || !clean) return;
+    this.byToken.set(token, clean);
+    this.byValue.set(`${kind}\0${clean}`, token);
+    this.knownEntries.set(clean, { kind });
+  }
+
   public tokenFor(kind: string, value: string, group?: string): string {
     const clean = value.trim();
     const key = `${kind}\0${clean}`;
