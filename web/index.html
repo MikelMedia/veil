@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veil — Chat Privado Local con IA</title>
+  <meta name="description" content="Protege archivos Excel, Word, PDFs escaneados y fotos 100% en tu navegador antes de usar IA. Alineado con Reglas de Conducta Profesional PR (1.6, 1.19, 4.4), IRS Pub 4557, HIPAA, FINRA y SOC 2.">
+  <script>
+    (function(){
+      var p = localStorage.getItem('veil_theme') || 'system';
+      var d = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', p === 'system' ? (d ? 'dark' : 'light') : p);
+    })();
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
