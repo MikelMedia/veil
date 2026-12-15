@@ -335,7 +335,44 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("service"); s.add_argument("action", choices=["install", "uninstall", "status"])
     s.add_argument("--port", type=int, default=8787); s.add_argument("--upstream", default="https://api.anthropic.com")
     s.add_argument("--ner", action="store_true"); s.add_argument("--capture", metavar="DIR")
+    s = sub.add_parser("shield", help="redact an Excel, Word, PDF, CSV, or accounting file locally + audit report")
+    s.add_argument("file", help="path to .xlsx, .xls, .csv, .docx, .pdf, .qbo, .ofx, .iif, or .txt file")
+    s.add_argument("--profile", choices=["max", "legal", "cpa", "medical", "universal"], default="max")
+    s.add_argument("--out", metavar="PATH", help="write redacted copy (.xlsx/.docx/.csv/.txt) to PATH")
+    s.add_argument("--audit", metavar="PATH", help="write zero-PII compliance audit certificate (.html or .json)")
+    s = sub.add_parser("app", help="launch the local zero-friction privacy web app (127.0.0.1)")
+    s.add_argument("--port", type=int, default=8790)
+    s.add_argument("--no-browser", action="store_true", help="do not auto-open the browser")
     args = p.parse_args(argv)
+
+    if args.cmd == "app":
+        from .app.server import run_app
+        run_app(port=args.port, open_browser=not args.no_browser)
+        return 0
+    if args.cmd == "shield":
+        from .profiles import AuditLog, get_profile
+        from .sources.documents import process_document_path
+        import secrets as _secrets
+        veil = state.load()
+        prof = get_profile(args.profile)
+        doc = process_document_path(veil, args.file, profile=prof)
+        state.save_known(veil.known, veil.vault.cipher)
+        if args.out:
+            with open(args.out, "wb") as f:
+                f.write(doc.redacted_bytes)
+            print(f"[veil] redacted file written to {args.out}", file=sys.stderr)
+        else:
+            sys.stdout.write(doc.redacted_text + "\n")
+        if args.audit:
+            log = AuditLog(_secrets.token_hex(6), prof.id, prof.frameworks)
+            log.add_document(doc.audit)
+            content = log.to_html() if args.audit.lower().endswith(".html") else log.to_json()
+            with open(args.audit, "w", encoding="utf-8") as f:
+                f.write(content)
+            print(f"[veil] audit certificate written to {args.audit}", file=sys.stderr)
+        print(f"[veil] profile={prof.id} guard_leaks={doc.audit.guard_leaks_remaining} "
+              f"protected={doc.audit.category_counts}", file=sys.stderr)
+        return 0
 
     if args.cmd == "service":
         return _service(args)

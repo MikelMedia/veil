@@ -1,0 +1,1785 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil — Chat Privado Local con IA</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f5;
+    --bg-aura: radial-gradient(900px 520px at 18% -10%, rgba(15, 118, 110, 0.08), transparent 65%),
+               radial-gradient(760px 480px at 88% 8%, rgba(59, 130, 246, 0.06), transparent 60%);
+    --sidebar: rgba(243, 244, 241, 0.78);
+    --surface: rgba(255, 255, 255, 0.80);
+    --surface-solid: #ffffff;
+    --surface-hover: rgba(245, 246, 244, 0.92);
+    --glass-header: rgba(246, 247, 245, 0.72);
+    --glass-drawer: rgba(255, 255, 255, 0.86);
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    --border: rgba(20, 20, 19, 0.09);
+    --border-strong: rgba(20, 20, 19, 0.16);
+    --ink: #141413;
+    --ink-2: #3d3d3a;
+    --muted: #6b6b66;
+    --btn-ink-bg: #141413;
+    --btn-ink-hover: #292927;
+    --btn-ink-fg: #ffffff;
+    --user-bubble-bg: #141413;
+    --user-bubble-fg: #ffffff;
+    --code-surface: rgba(20, 20, 19, 0.055);
+    --proof-bg: #141413;
+    --proof-fg: #e7e5e4;
+    --accent: #0f766e;
+    --accent-hover: #115e59;
+    --accent-soft: rgba(16, 185, 129, 0.10);
+    --accent-soft-hover: rgba(16, 185, 129, 0.18);
+    --accent-border: rgba(16, 185, 129, 0.34);
+    --accent-ink: #065f46;
+    --blue-soft: rgba(37, 99, 235, 0.08);
+    --blue-border: rgba(37, 99, 235, 0.24);
+    --blue-ink: #1d4ed8;
+    --blue-banner-fg: #1e3a8a;
+    --amber-soft: rgba(245, 158, 11, 0.11);
+    --amber-border: rgba(245, 158, 11, 0.32);
+    --amber-ink: #92400e;
+    --switch-track: #d4d4cf;
+    --step-idle: #e5e5e1;
+    --backdrop: rgba(20, 20, 19, 0.32);
+    --drop-bg: rgba(246, 247, 245, 0.86);
+    --danger: #dc2626;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.05);
+    --shadow-composer: 0 2px 6px rgba(20, 20, 19, 0.04), 0 12px 32px rgba(20, 20, 19, 0.07);
+    --shadow-modal: 0 20px 60px rgba(20, 20, 19, 0.18), 0 2px 8px rgba(20, 20, 19, 0.06);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0c0f13;
+    --bg-aura: radial-gradient(960px 560px at 16% -12%, rgba(20, 184, 166, 0.14), transparent 64%),
+               radial-gradient(820px 520px at 88% 12%, rgba(59, 130, 246, 0.10), transparent 60%);
+    --sidebar: rgba(17, 21, 27, 0.76);
+    --surface: rgba(24, 29, 37, 0.72);
+    --surface-solid: #181d25;
+    --surface-hover: rgba(34, 41, 52, 0.86);
+    --glass-header: rgba(12, 15, 19, 0.68);
+    --glass-drawer: rgba(19, 23, 30, 0.86);
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --ink: #f3f4f6;
+    --ink-2: #d1d5db;
+    --muted: #9ca3af;
+    --btn-ink-bg: #f3f4f6;
+    --btn-ink-hover: #e5e7eb;
+    --btn-ink-fg: #0c0f13;
+    --user-bubble-bg: rgba(255, 255, 255, 0.11);
+    --user-bubble-fg: #f9fafb;
+    --code-surface: rgba(255, 255, 255, 0.08);
+    --proof-bg: #07090c;
+    --proof-fg: #d1d5db;
+    --accent: #14b8a6;
+    --accent-hover: #0d9488;
+    --accent-soft: rgba(20, 184, 166, 0.14);
+    --accent-soft-hover: rgba(20, 184, 166, 0.22);
+    --accent-border: rgba(20, 184, 166, 0.36);
+    --accent-ink: #5eead4;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --blue-border: rgba(96, 165, 250, 0.30);
+    --blue-ink: #93c5fd;
+    --blue-banner-fg: #bfdbfe;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --amber-border: rgba(251, 191, 36, 0.32);
+    --amber-ink: #fcd34d;
+    --switch-track: rgba(255, 255, 255, 0.18);
+    --step-idle: rgba(255, 255, 255, 0.12);
+    --backdrop: rgba(0, 0, 0, 0.56);
+    --drop-bg: rgba(12, 15, 19, 0.84);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-composer: 0 4px 12px rgba(0, 0, 0, 0.35), 0 14px 36px rgba(0, 0, 0, 0.42);
+    --shadow-modal: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
+    background-color: var(--bg);
+    background-image: var(--bg-aura);
+    background-attachment: fixed;
+    color: var(--ink); font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Emil Kowalski tactile button press */
+  .press { transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+  .press:active { transform: scale(0.97); }
+
+  /* Shell Layout */
+  .shell { display: grid; grid-template-columns: 264px 1fr; height: 100vh; overflow: hidden; }
+  .shell.collapsed { grid-template-columns: 0px 1fr; }
+
+  /* Sidebar (ChatGPT / Claude calm rail) */
+  .sidebar {
+    background: var(--sidebar); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 14px 12px; gap: 14px;
+    overflow-y: auto; overflow-x: hidden; min-width: 0;
+    transition: opacity 180ms var(--ease-out);
+  }
+  .shell.collapsed .sidebar { opacity: 0; pointer-events: none; padding: 0; border-right: 0; }
+
+  .brand-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14.5px; letter-spacing: -0.015em; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #0f766e, #059669); color: #fff;
+    display: grid; place-items: center; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+  }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); display: grid; place-items: center;
+  }
+  .icon-btn:hover { background: var(--code-surface); color: var(--ink); }
+
+  .new-chat-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px;
+    border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface);
+    font-weight: 600; font-size: 13px; color: var(--ink); box-shadow: var(--shadow-sm), var(--glass-specular);
+  }
+  .new-chat-btn:hover { background: var(--surface-hover); }
+
+  .side-label {
+    font-size: 11px; font-weight: 600; color: var(--muted); padding: 0 8px;
+    letter-spacing: 0.02em; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .side-nav { display: flex; flex-direction: column; gap: 2px; }
+  .side-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; padding: 8px 10px; border-radius: 9px; border: none; background: transparent;
+    color: var(--ink-2); font-size: 13px; font-weight: 500; text-align: left;
+  }
+  .side-btn:hover { background: var(--code-surface); color: var(--ink); }
+  .side-btn-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .side-btn svg { flex-shrink: 0; color: var(--muted); }
+  .side-btn:hover svg { color: var(--ink); }
+  .side-pill {
+    font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    background: var(--code-surface); color: var(--ink-2);
+  }
+  .side-pill.ok { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border); }
+
+  .file-mini-list { display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow-y: auto; }
+  .file-mini {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 9px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+    box-shadow: var(--glass-specular); cursor: pointer; font-size: 12px;
+  }
+  .file-mini:hover { border-color: var(--accent); }
+  .file-mini-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-mini-meta { font-size: 10.5px; color: var(--muted); }
+
+  .side-footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .zoom-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 12px; font-weight: 600; color: var(--ink-2); width: 100%; text-align: left;
+    box-shadow: var(--glass-specular);
+  }
+  .zoom-toggle.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .zoom-switch {
+    width: 30px; height: 17px; border-radius: 999px; background: var(--switch-track); position: relative; flex-shrink: 0;
+    transition: background-color 160ms var(--ease-out);
+  }
+  .zoom-switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+    border-radius: 50%; background: #fff; transition: transform 180ms var(--ease-out);
+  }
+  .zoom-toggle.on .zoom-switch { background: rgba(255,255,255,0.35); }
+  .zoom-toggle.on .zoom-switch::after { transform: translateX(13px); }
+
+  .theme-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: var(--code-surface); padding: 3px; border-radius: 9px; border: 1px solid var(--border);
+  }
+  .theme-opt {
+    border: none; background: transparent; color: var(--muted); border-radius: 6px;
+    padding: 5px 4px; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .theme-opt:hover { color: var(--ink); }
+  .theme-opt.active { background: var(--surface-solid); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  .foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .foot-mini {
+    padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border); background: transparent;
+    font-size: 11.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .foot-mini:hover { background: var(--code-surface); color: var(--ink); }
+
+  /* Main Chat Stage */
+  .stage { display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
+
+  .stage-header {
+    height: 54px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; border-bottom: 1px solid var(--border); background: var(--glass-header);
+    backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%);
+    z-index: 10; flex-shrink: 0;
+  }
+  .head-left, .head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .pill-select {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 600;
+    color: var(--ink); box-shadow: var(--shadow-sm);
+  }
+  .pill-select:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+  .pill-select select {
+    border: none; background: transparent; font-weight: 600; font-size: 12.5px; outline: none; cursor: pointer;
+    max-width: 210px;
+  }
+
+  .shield-status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
+    font-size: 12px; font-weight: 600;
+  }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+
+  /* Chat Scroll Area */
+  .chat-scroll { flex: 1; overflow-y: auto; padding: 24px 20px 18px; }
+  .chat-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+
+  /* Empty Welcome Hero (Claude / ChatGPT feel) */
+  .welcome {
+    margin: auto 0; padding: 20px 0 12px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .welcome-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
+    font-size: 12px; font-weight: 600; margin-bottom: 14px;
+  }
+  .welcome h1 {
+    margin: 0 0 8px; font-size: 27px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink);
+  }
+  .welcome p {
+    margin: 0 0 22px; max-width: 560px; font-size: 14.5px; color: var(--muted); line-height: 1.55;
+  }
+  .welcome-drop {
+    width: 100%; border: 1.5px dashed var(--border-strong); border-radius: 16px;
+    background: var(--surface); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: var(--shadow-sm), var(--glass-specular);
+    padding: 20px 18px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left;
+    cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .welcome-drop:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .welcome-drop-left { display: flex; align-items: center; gap: 13px; }
+  .wd-icon {
+    width: 42px; height: 42px; border-radius: 11px; background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .welcome-drop strong { display: block; font-size: 13.5px; color: var(--ink); }
+  .welcome-drop span { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+  .starter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .starter-card {
+    background: var(--surface); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 14px; text-align: left; box-shadow: var(--shadow-sm), var(--glass-specular);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .starter-card:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .starter-card strong { font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .starter-card span { font-size: 12px; color: var(--muted); line-height: 1.42; }
+
+  /* Messages (Claude / ChatGPT clean style) */
+  .msg-row { display: flex; flex-direction: column; gap: 6px; animation: msgIn 220ms var(--ease-out); }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-row.user { align-items: flex-end; }
+  .msg-bubble-user {
+    max-width: 78%; background: var(--user-bubble-bg); color: var(--user-bubble-fg);
+    border: 1px solid var(--border); padding: 11px 16px;
+    border-radius: 18px 18px 4px 18px; font-size: 14px; line-height: 1.55; white-space: pre-wrap;
+  }
+  .msg-sent-sub { font-size: 11px; color: var(--muted); max-width: 78%; text-align: right; }
+  .msg-sent-sub code { background: var(--code-surface); padding: 1px 5px; border-radius: 4px; font-size: 10.5px; }
+
+  .msg-ai-wrap { display: flex; gap: 12px; align-items: flex-start; max-width: 100%; }
+  .ai-avatar {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
+    border: 1px solid var(--accent-border); display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .msg-ai-card {
+    flex: 1; min-width: 0; background: var(--surface);
+    backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--border); border-radius: 16px; padding: 15px 18px;
+    box-shadow: var(--shadow-sm), var(--glass-specular);
+  }
+  .md-body { font-size: 14px; line-height: 1.65; color: var(--ink); }
+  .md-body h1, .md-body h2, .md-body h3 { margin: 10px 0 6px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .md-body p { margin: 6px 0; }
+  .md-body ul { margin: 6px 0 8px; padding-left: 20px; }
+  .md-body li { margin: 3px 0; }
+  .md-body hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+  .md-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+  .md-body th, .md-body td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; }
+  .md-body th { background: var(--bg); font-weight: 600; }
+
+  .tok-pill {
+    display: inline-block; background: var(--accent-soft); color: var(--accent-ink);
+    border: 1px solid var(--accent-border); padding: 0 6px; border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600;
+  }
+
+  .msg-actions {
+    margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .msg-action-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .chip-action {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink-2);
+    font-size: 11.5px; font-weight: 600; text-decoration: none;
+  }
+  .chip-action:hover { background: var(--surface-hover); border-color: var(--border-strong); color: var(--ink); }
+  .proof-box {
+    margin-top: 10px; background: var(--proof-bg); color: var(--proof-fg); padding: 12px; border-radius: 10px;
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    max-height: 210px; overflow: auto; white-space: pre-wrap;
+  }
+
+  /* Floating Composer (ChatGPT / Claude bottom frosted glass bar) */
+  .composer-dock { padding: 8px 20px 14px; flex-shrink: 0; }
+  .composer-box {
+    max-width: 780px; margin: 0 auto; background: var(--surface);
+    backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid var(--border-strong); border-radius: 20px;
+    box-shadow: var(--shadow-composer), var(--glass-specular);
+    padding: 10px 12px; transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14), var(--shadow-composer), var(--glass-specular); }
+
+  .attached-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .att-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .att-chip:hover { background: var(--accent-soft-hover); }
+
+  .quick-mask-bar {
+    display: none; gap: 6px; align-items: center; padding: 8px; margin-bottom: 8px;
+    background: var(--code-surface); border: 1px solid var(--border); border-radius: 11px;
+  }
+  .quick-mask-bar.open { display: flex; flex-wrap: wrap; }
+  .quick-mask-bar input {
+    flex: 1; min-width: 180px; border: 1px solid var(--border); background: var(--surface-solid);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; outline: none;
+  }
+  .quick-mask-bar select {
+    border: 1px solid var(--border); background: var(--surface-solid); border-radius: 8px; padding: 6px 8px; font-size: 12px;
+  }
+
+  .composer-textarea {
+    width: 100%; border: none; outline: none; resize: none; background: transparent;
+    font-size: 14.5px; line-height: 1.5; min-height: 40px; max-height: 160px; padding: 4px 4px;
+  }
+  .composer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
+  .composer-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .tool-btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 9px;
+    border: 1px solid transparent; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600;
+  }
+  .tool-btn:hover { background: var(--code-surface); color: var(--ink); }
+  .send-circle {
+    width: 34px; height: 34px; border-radius: 10px; border: none;
+    background: var(--btn-ink-bg); color: var(--btn-ink-fg); display: grid; place-items: center;
+  }
+  .send-circle:hover { background: var(--accent); color: #fff; }
+  .send-circle:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .composer-foot {
+    max-width: 780px; margin: 7px auto 0; text-align: center; font-size: 11px; color: var(--muted);
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+  }
+
+  /* Drag Overlay */
+  .drop-overlay {
+    position: fixed; inset: 0; background: var(--drop-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    z-index: 40; display: none; place-items: center; pointer-events: none;
+  }
+  .drop-overlay.show { display: grid; }
+  .drop-target {
+    background: var(--glass-drawer); border: 2px dashed var(--accent); border-radius: 22px;
+    padding: 40px 48px; text-align: center; box-shadow: var(--shadow-modal), var(--glass-specular); max-width: 480px;
+  }
+  .drop-target h2 { margin: 12px 0 6px; font-size: 18px; }
+  .drop-target p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Slide-over Glass Drawers (Emil iOS curve) */
+  .backdrop {
+    position: fixed; inset: 0; background: var(--backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    z-index: 30; opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease-out);
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 560px; max-width: 94vw;
+    background: var(--glass-drawer); backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border-left: 1px solid var(--border);
+    z-index: 35; box-shadow: -12px 0 40px rgba(0, 0, 0, 0.22);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 280ms var(--ease-drawer);
+  }
+  .drawer.wide { width: 980px; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Onboarding Frosted Glass Modal (never scale(0), starts at scale(0.96)) */
+  .modal-wrap {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px;
+    background: var(--backdrop); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease-out);
+  }
+  .modal-wrap.open { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: 640px; max-width: 100%; max-height: 90vh; overflow-y: auto;
+    background: var(--glass-drawer); backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
+    border: 1px solid var(--border-strong); border-radius: 22px; padding: 26px 28px;
+    box-shadow: var(--shadow-modal), var(--glass-specular);
+    transform: scale(0.96) translateY(6px); transition: transform 240ms var(--ease-out);
+  }
+  .modal-wrap.open .modal-card { transform: scale(1) translateY(0); }
+  .step-dots { display: flex; gap: 6px; margin-bottom: 18px; }
+  .step-dot { height: 4px; flex: 1; border-radius: 999px; background: var(--step-idle); transition: background-color 200ms ease; }
+  .step-dot.active { background: var(--accent); }
+  .modal-card h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+  .modal-card .sub { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+  .demo-transform {
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--code-surface);
+    display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; font-size: 13px;
+  }
+  .dt-row { display: flex; flex-direction: column; gap: 4px; }
+  .dt-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .modal-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; gap: 10px; }
+
+  /* Reusable Drawer Components */
+  .btn-primary {
+    background: var(--btn-ink-bg); color: var(--btn-ink-fg); border: none; border-radius: 10px; padding: 9px 15px;
+    font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .btn-primary:hover { background: var(--btn-ink-hover); }
+  .btn-accent {
+    background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 9px 15px;
+    font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .btn-accent:hover { background: var(--accent-hover); }
+  .btn-ghost {
+    background: transparent; color: var(--ink-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 13px; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .btn-ghost:hover { background: var(--surface-hover); color: var(--ink); }
+
+  .prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+  .prof-card {
+    border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface);
+    text-align: left; display: flex; flex-direction: column; gap: 4px;
+  }
+  .prof-card:hover { border-color: var(--border-strong); }
+  .prof-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .prof-card strong { font-size: 12.5px; color: var(--ink); }
+  .prof-card span { font-size: 11.5px; color: var(--muted); line-height: 1.38; }
+  .prof-card.selected span { color: var(--accent-ink); }
+
+  .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .code-card { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .code-card-head {
+    padding: 9px 12px; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .code-card pre {
+    margin: 0; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    white-space: pre-wrap; max-height: 52vh; overflow: auto; line-height: 1.5;
+  }
+
+  table.clean-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.clean-table th, table.clean-table td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+  table.clean-table th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+
+  .term-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
+    font-size: 12px; font-weight: 600;
+  }
+  .term-chip button { border: none; background: transparent; color: var(--accent-ink); font-weight: 700; padding: 0 2px; }
+
+  .banner-info {
+    background: var(--blue-soft); border: 1px solid var(--blue-border); color: var(--blue-banner-fg);
+    border-radius: 11px; padding: 11px 13px; font-size: 12.5px; line-height: 1.48;
+  }
+  .banner-ok {
+    background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-ink);
+    border-radius: 11px; padding: 11px 13px; font-size: 12.5px; line-height: 1.48;
+  }
+  .banner-warn {
+    background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber-ink);
+    border-radius: 11px; padding: 10px 13px; font-size: 12.5px; line-height: 1.45;
+  }
+
+  .key-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .key-row:last-child { border-bottom: none; }
+  .key-input-row { display: flex; gap: 6px; margin-top: 6px; }
+  .key-input-row input { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; background: var(--code-surface); color: var(--ink); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 60;
+    background: var(--surface-solid); color: var(--ink); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    padding: 10px 15px; border-radius: 11px;
+    font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-modal);
+    transform: translateY(10px); opacity: 0; pointer-events: none;
+    transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 0px 1fr; }
+    .starter-grid, .split-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <!-- CALM SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <span>Veil Shield</span>
+      </div>
+      <button class="icon-btn press" aria-label="Toggle sidebar" onclick="toggleSidebar()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+    </div>
+
+    <button class="new-chat-btn press" onclick="resetSession()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span data-i18n="newChat">Nuevo chat privado</span>
+    </button>
+
+    <div>
+      <div class="side-label" style="margin-bottom:5px">
+        <span data-i18n="sideTools">Controles de Privacidad</span>
+      </div>
+      <nav class="side-nav">
+        <button class="side-btn press" onclick="openDrawer('shield')">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span data-i18n="navShield">Escudo y cumplimiento</span>
+          </span>
+          <span class="side-pill ok" id="sideProtectedCount">0</span>
+        </button>
+
+        <button class="side-btn press" onclick="openDrawer('inspector')">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span data-i18n="navInspect">Qué ve la IA</span>
+          </span>
+          <span class="side-pill" id="sideDocCount">0</span>
+        </button>
+
+        <button class="side-btn press" onclick="openDrawer('bridge')">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span data-i18n="navBridge">Puente Thomson Reuters / Web</span>
+          </span>
+        </button>
+
+        <button class="side-btn press" onclick="openDrawer('audit')">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+            <span data-i18n="navAudit">Certificado auditoría</span>
+          </span>
+        </button>
+
+        <button class="side-btn press" onclick="openDrawer('settings')">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="navSettings">Conectar IA y guía</span>
+          </span>
+        </button>
+      </nav>
+    </div>
+
+    <div style="min-height:0;display:flex;flex-direction:column;gap:6px">
+      <div class="side-label">
+        <span data-i18n="sideFiles">Archivos en este chat</span>
+      </div>
+      <div class="file-mini-list" id="sideFileList"></div>
+    </div>
+
+    <div class="side-footer">
+      <button class="zoom-toggle press" id="zoomBtn" onclick="toggleScreenShare()" title="Oculta los nombres reales también en tu propia pantalla para llamadas en Zoom o grabaciones.">
+        <div>
+          <div id="zoomLbl">Modo Zoom: OFF</div>
+          <div style="font-size:10.5px;font-weight:500;opacity:0.75" id="zoomSub">Ves datos reales solo en tu PC</div>
+        </div>
+        <span class="zoom-switch"></span>
+      </button>
+      <div class="theme-seg" role="group" aria-label="Theme">
+        <button class="theme-opt press" data-theme-choice="light" onclick="setTheme('light')" title="Light">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Light</span>
+        </button>
+        <button class="theme-opt press" data-theme-choice="dark" onclick="setTheme('dark')" title="Dark">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>Dark</span>
+        </button>
+        <button class="theme-opt press" data-theme-choice="system" onclick="setTheme('system')" title="System">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Auto</span>
+        </button>
+      </div>
+      <div class="foot-row">
+        <button class="foot-mini press" onclick="openOnboarding(true)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Tutorial</span>
+        </button>
+        <button class="foot-mini press" onclick="toggleLang()" id="langToggleBtn">ES / EN</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT STAGE -->
+  <main class="stage">
+    <header class="stage-header">
+      <div class="head-left">
+        <button class="icon-btn press" id="openSideBtn" style="display:none" aria-label="Open sidebar" onclick="toggleSidebar()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="pill-select" title="Cambiar perfil de cumplimiento sin perder tus archivos">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <select id="headerProfileSelect" onchange="selectProfile(this.value)"></select>
+        </div>
+        <div class="pill-select" title="Seleccionar proveedor de IA">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m6.36-.36-2.12 2.12M21 12h-3m.36 6.36-2.12-2.12M12 21v-3m-6.36.36 2.12-2.12M3 12h3m-.36-6.36 2.12 2.12"/></svg>
+          <select id="providerSelect" onchange="onProviderChange()"></select>
+        </div>
+      </div>
+
+      <div class="head-right">
+        <button class="shield-status-pill press" onclick="openDrawer('shield')">
+          <span class="pulse-dot"></span>
+          <span id="headerShieldText">100% Local · 0 fugas</span>
+        </button>
+        <button class="btn-ghost press" style="padding:5px 10px;font-size:12px" onclick="openDrawer('inspector')" data-i18n="btnWhatAiSees">Qué ve la IA</button>
+      </div>
+    </header>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div class="chat-inner" id="chatInner"></div>
+    </div>
+
+    <!-- FLOATING CHATGPT / CLAUDE COMPOSER -->
+    <div class="composer-dock">
+      <div class="composer-box">
+        <div class="attached-strip" id="attachedStrip" style="display:none"></div>
+
+        <div class="quick-mask-bar" id="quickMaskBar">
+          <input id="quickTermInput" placeholder="Escribe un nombre o dato que quieras ocultar (ej. Mikel Martínez)..." onkeydown="if(event.key==='Enter')addCustomTerm('quickTermInput','quickTermKind')" />
+          <select id="quickTermKind">
+            <option value="name">Nombre / Persona</option>
+            <option value="company">Empresa</option>
+            <option value="case_number">Expediente / Caso</option>
+            <option value="address">Dirección</option>
+            <option value="secret">Otro dato</option>
+          </select>
+          <button class="btn-accent press" style="padding:6px 12px;font-size:12px" onclick="addCustomTerm('quickTermInput','quickTermKind')">Ocultar</button>
+        </div>
+
+        <textarea id="chatInput" class="composer-textarea" rows="1"
+          placeholder="Pregunta sobre tus archivos o suelta un Excel, Word, PDF escaneado o foto aquí..."
+          oninput="autoGrow(this)"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+
+        <div class="composer-row">
+          <div class="composer-tools">
+            <button class="tool-btn press" onclick="document.getElementById('fileInput').click()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              <span data-i18n="attachBtn">Adjuntar archivo</span>
+            </button>
+            <button class="tool-btn press" onclick="toggleQuickMask()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+              <span data-i18n="maskNameBtn">Ocultar nombre</span>
+            </button>
+            <span id="uploadProgressInline" style="font-size:12px;color:var(--accent);font-weight:600;margin-left:4px"></span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px">
+            <span id="composerModelHint" style="font-size:11.5px;color:var(--muted)"></span>
+            <button class="send-circle press" id="sendBtn" aria-label="Enviar" onclick="sendChat()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-foot">
+        <span id="composerDisclaimer"></span>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" multiple style="display:none"
+           accept=".xlsx,.xlsm,.xls,.csv,.docx,.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.qbo,.ofx,.qfx,.iif,.json,.jsonl,.txt,.md"
+           onchange="uploadFiles(this.files)">
+  </main>
+</div>
+
+<!-- FULL WINDOW DRAG & DROP OVERLAY -->
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-target">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <h2>Suelta tus archivos para protegerlos localmente</h2>
+    <p>Excel, Word, PDF digital o escaneado (OCR offline automático), fotos, CSV y QuickBooks. Ningún archivo original sale de tu PC.</p>
+  </div>
+</div>
+
+<!-- BACKDROP + SLIDE-OVER DRAWERS -->
+<div class="backdrop" id="backdrop" onclick="closeDrawers()"></div>
+
+<!-- DRAWER: SHIELD & CUSTOM TERMS -->
+<section class="drawer" id="drawer-shield" aria-label="Escudo y Cumplimiento">
+  <div class="drawer-head">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Escudo y Cumplimiento</span>
+    </h2>
+    <button class="icon-btn press" aria-label="Cerrar" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerShieldBody"></div>
+</section>
+
+<!-- DRAWER: WHAT AI SEES (WIDE) -->
+<section class="drawer wide" id="drawer-inspector" aria-label="Qué ve la IA">
+  <div class="drawer-head">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Original vs. Lo que ve la IA</span>
+    </h2>
+    <button class="icon-btn press" aria-label="Cerrar" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerInspectorBody"></div>
+</section>
+
+<!-- DRAWER: EXTERNAL BRIDGE (THOMSON REUTERS COCOUNSEL / WESTLAW / LEXIS / WEB AI) -->
+<section class="drawer" id="drawer-bridge" aria-label="Puente Externo">
+  <div class="drawer-head">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      <span>Puente Externo (Thomson Reuters / Web)</span>
+    </h2>
+    <button class="icon-btn press" aria-label="Cerrar" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBridgeBody"></div>
+</section>
+
+<!-- DRAWER: AUDIT CERTIFICATE -->
+<section class="drawer" id="drawer-audit" aria-label="Certificado de Auditoría">
+  <div class="drawer-head">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+      <span>Certificado de Auditoría (Zero-PII)</span>
+    </h2>
+    <button class="icon-btn press" aria-label="Cerrar" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerAuditBody"></div>
+</section>
+
+<!-- DRAWER: AI PROVIDERS & GUIDE -->
+<section class="drawer" id="drawer-settings" aria-label="Conectar IA y Guía">
+  <div class="drawer-head">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Conectar IA y Guía Rápida</span>
+    </h2>
+    <button class="icon-btn press" aria-label="Cerrar" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerSettingsBody"></div>
+</section>
+
+<!-- FIRST-TIME GUIDED TUTORIAL MODAL -->
+<div class="modal-wrap" id="onboardingModal" role="dialog" aria-modal="true" aria-label="Tutorial Veil">
+  <div class="modal-card" id="onboardingCard"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let lang = 'es';
+let screenShare = false;
+let profiles = [];
+let providers = [];
+let session = null;
+let selectedDocIdx = 0;
+let activeDrawer = null;
+let customModelOverride = '';
+let customBaseUrlVal = '';
+let onboardingStep = 0;
+
+const TOKEN_PILL_RE = /\b(?:First_[A-Za-z0-9_]+\s+Last_[A-Za-z0-9_]+|(?:First|Last|Party|Dep)_[A-Za-z0-9_]+|(?:SSN|ITIN|EIN|PTIN|MERCH|ACCT|ROUTING|BROKER|FORMID|CASE|DEED|CAT|MRN|POLICY|DATE|STATUS|DOB|DEV|card|secret|id_number|postal_code|city|company|job_title|user)_[A-Za-z0-9_]+|[A-Za-z2-9]{4,6}\s+Example\s+Street(?:\s+\d+)?|\+1-\d{3}-555-01\d\d|user_[a-z2-9]+(?:\+\d+)?@example\.test)\b/g;
+
+const I18N = {
+  es: {
+    newChat: 'Nuevo chat privado',
+    sideTools: 'Privacidad y Control',
+    navShield: 'Escudo y cumplimiento',
+    navInspect: 'Qué ve la IA',
+    navBridge: 'Puente CoCounsel / Web',
+    navAudit: 'Certificado auditoría',
+    navSettings: 'Conectar IA y servidores',
+    sideFiles: 'Archivos en este chat',
+    btnWhatAiSees: 'Qué ve la IA',
+    attachBtn: 'Adjuntar',
+    maskNameBtn: 'Ocultar nombre',
+    welcomeBadge: 'Procesamiento 100% local · OCR offline incluido',
+    welcomeTitle: '¿Qué documento quieres analizar hoy?',
+    welcomeSub: 'Funciona como ChatGPT o Claude, pero tus archivos nunca salen sin proteger. Suelta Excel, Word, PDF escaneados o fotos: Veil oculta los datos sensibles en tu PC y restaura los nombres reales al volver.',
+    dropCtaTitle: 'Suelta tus archivos aquí o haz clic para elegir',
+    dropCtaSub: 'Excel (.xlsx/.xls), Word (.docx), PDF + OCR offline, fotos (.png/.jpg), CSV, QuickBooks (.qbo/.ofx)',
+    placeholder: 'Pregunta sobre tus archivos o suelta un Excel, Word, PDF escaneado o foto aquí...',
+  },
+  en: {
+    newChat: 'New private chat',
+    sideTools: 'Privacy & Controls',
+    navShield: 'Shield & compliance',
+    navInspect: 'What AI sees',
+    navBridge: 'CoCounsel / Web Bridge',
+    navAudit: 'Audit certificate',
+    navSettings: 'Connect AI & servers',
+    sideFiles: 'Files in this chat',
+    btnWhatAiSees: 'What AI sees',
+    attachBtn: 'Attach',
+    maskNameBtn: 'Mask a name',
+    welcomeBadge: '100% local processing · Offline OCR built-in',
+    welcomeTitle: 'What document do you want to analyze safely?',
+    welcomeSub: 'Works just like ChatGPT or Claude, except your sensitive data never leaves your computer. Drop Excel, Word, scanned PDFs, or photos — Veil masks PII locally and restores real names on your screen.',
+    dropCtaTitle: 'Drop files here or click to browse',
+    dropCtaSub: 'Excel (.xlsx/.xls), Word (.docx), PDF + offline OCR, photos (.png/.jpg), CSV, QuickBooks (.qbo/.ofx)',
+    placeholder: 'Ask about your files or drop Excel, Word, scanned PDFs, or photos here...',
+  }
+};
+
+function t(k) { return (I18N[lang] && I18N[lang][k]) || k; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function highlightTokens(escaped) {
+  return escaped.replace(TOKEN_PILL_RE, m => `<span class="tok-pill" title="Dato protegido localmente por Veil">${m}</span>`);
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+function renderMarkdown(rawText) {
+  const lines = String(rawText ?? '').split(/\r?\n/);
+  let html = '', inList = false, tableBuf = [];
+  const flushList = () => { if (inList) { html += '</ul>'; inList = false; } };
+  const flushTable = () => {
+    if (!tableBuf.length) return;
+    const rows = tableBuf.filter(r => !/^\|[\s:\-|]+\|$/.test(r.trim()));
+    if (rows.length) {
+      html += '<table>';
+      rows.forEach((r, idx) => {
+        const cells = r.trim().replace(/^\||\|$/g, '').split('|').map(c => fmtInline(c.trim()));
+        const tag = idx === 0 ? 'th' : 'td';
+        html += '<tr>' + cells.map(c => `<${tag}>${c}</${tag}>`).join('') + '</tr>';
+      });
+      html += '</table>';
+    }
+    tableBuf = [];
+  };
+  const fmtInline = (s) => {
+    let out = esc(s);
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/_([^_]+)_/g, '<em>$1</em>');
+    return highlightTokens(out);
+  };
+  for (const rawLine of lines) {
+    const ln = rawLine.trim();
+    if (ln.startsWith('|') && ln.endsWith('|')) { flushList(); tableBuf.push(ln); continue; }
+    flushTable();
+    if (!ln) { flushList(); continue; }
+    if (ln === '---') { flushList(); html += '<hr>'; continue; }
+    if (ln.startsWith('### ')) { flushList(); html += `<h3>${fmtInline(ln.slice(4))}</h3>`; continue; }
+    if (ln.startsWith('## ')) { flushList(); html += `<h2>${fmtInline(ln.slice(3))}</h2>`; continue; }
+    if (ln.startsWith('# ')) { flushList(); html += `<h1>${fmtInline(ln.slice(2))}</h1>`; continue; }
+    if (ln.startsWith('- ') || ln.startsWith('* ')) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${fmtInline(ln.slice(2))}</li>`;
+      continue;
+    }
+    flushList();
+    html += `<p>${fmtInline(ln)}</p>`;
+  }
+  flushList(); flushTable();
+  return `<div class="md-body">${html}</div>`;
+}
+
+let themePref = localStorage.getItem('veil_theme') || 'system';
+const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme() {
+  const resolved = themePref === 'system' ? (darkMq.matches ? 'dark' : 'light') : themePref;
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.classList.toggle('active', b.dataset.themeChoice === themePref);
+  });
+}
+function setTheme(pref) {
+  themePref = pref;
+  localStorage.setItem('veil_theme', pref);
+  applyTheme();
+}
+darkMq.addEventListener('change', () => { if (themePref === 'system') applyTheme(); });
+applyTheme();
+
+async function boot() {
+  const [pr, pv] = await Promise.all([
+    fetch('/api/profiles').then(r => r.json()),
+    fetch('/api/providers').then(r => r.json()),
+  ]);
+  profiles = pr.profiles;
+  providers = pv.providers;
+  renderProviders();
+  await createSession('max');
+  setupGlobalDrop();
+  applyLang();
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDrawers(); closeOnboarding(); }
+  });
+  if (!localStorage.getItem('veil_onboarded_v1')) {
+    openOnboarding(false);
+  }
+}
+
+function setupGlobalDrop() {
+  let dragDepth = 0;
+  const ov = document.getElementById('dropOverlay');
+  window.addEventListener('dragenter', e => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+      e.preventDefault(); dragDepth++; ov.classList.add('show');
+    }
+  });
+  window.addEventListener('dragover', e => { e.preventDefault(); });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) ov.classList.remove('show');
+  });
+  window.addEventListener('drop', e => {
+    e.preventDefault(); dragDepth = 0; ov.classList.remove('show');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      uploadFiles(e.dataTransfer.files);
+    }
+  });
+}
+
+function toggleSidebar() {
+  const sh = document.getElementById('shell');
+  const collapsed = sh.classList.toggle('collapsed');
+  document.getElementById('openSideBtn').style.display = collapsed ? 'grid' : 'none';
+}
+
+function toggleQuickMask() {
+  const bar = document.getElementById('quickMaskBar');
+  bar.classList.toggle('open');
+  if (bar.classList.contains('open')) document.getElementById('quickTermInput').focus();
+}
+
+function openDrawer(name) {
+  closeDrawers();
+  activeDrawer = name;
+  document.getElementById('backdrop').classList.add('open');
+  document.getElementById('drawer-' + name).classList.add('open');
+  renderActiveDrawer();
+}
+function closeDrawers() {
+  activeDrawer = null;
+  document.getElementById('backdrop').classList.remove('open');
+  document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
+}
+
+/* ================= GUIDED ONBOARDING TUTORIAL ================= */
+function openOnboarding(fromButton) {
+  onboardingStep = 0;
+  document.getElementById('onboardingModal').classList.add('open');
+  renderOnboarding();
+}
+function closeOnboarding() {
+  localStorage.setItem('veil_onboarded_v1', '1');
+  document.getElementById('onboardingModal').classList.remove('open');
+}
+
+function renderOnboarding() {
+  const card = document.getElementById('onboardingCard');
+  const dots = [0,1,2].map(i => `<div class="step-dot ${i<=onboardingStep?'active':''}"></div>`).join('');
+
+  if (onboardingStep === 0) {
+    card.innerHTML = `
+      <div class="step-dots">${dots}</div>
+      <h2>Bienvenido a Veil — Tu Chat Privado con IA</h2>
+      <p class="sub">Usa IA igual que en ChatGPT o Claude, pero con una diferencia clave: <strong>ningún dato personal, fiscal, legal ni médico sale de tu computadora</strong>.</p>
+      <div class="demo-transform">
+        <div class="dt-row">
+          <span class="dt-lbl">1. En tu archivo local (Excel, Word, PDF escaneado o foto)</span>
+          <div>María González · SSN 584-22-9183 · Planilla 1805138208-01 · Salario: <strong>$65,400.00</strong></div>
+        </div>
+        <div class="dt-row">
+          <span class="dt-lbl">2. Lo único que ve la IA (seudonimizado en tu PC)</span>
+          <div><span class="tok-pill">First_Ab12 Last_Ab12</span> · <span class="tok-pill">SSN_ab12</span> · <span class="tok-pill">FORMID_ab12</span> · Salario: <strong>$65,400.00</strong></div>
+        </div>
+        <div class="dt-row">
+          <span class="dt-lbl">3. Cuando la IA contesta</span>
+          <div>Veil restaura automáticamente <strong>María González</strong> en tu pantalla (y si activas <em>Modo Zoom</em>, lo mantiene oculto incluso en tu monitor).</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost press" onclick="closeOnboarding()">Saltar tutorial</button>
+        <button class="btn-accent press" onclick="onboardingStep=1;renderOnboarding()">Siguiente: Elegir profesión →</button>
+      </div>`;
+  } else if (onboardingStep === 1) {
+    const cur = session ? session.profile.id : 'max';
+    card.innerHTML = `
+      <div class="step-dots">${dots}</div>
+      <h2>Paso 2 — ¿Cuál es tu área de trabajo?</h2>
+      <p class="sub">Esto ajusta las reglas automáticas (p. ej. preserva montos en $ para CPAs, citas legales para abogados y códigos médicos para doctores). Puedes cambiarlo cuando quieras.</p>
+      <div class="prof-grid">
+        ${profiles.map(p => `
+          <button class="prof-card press ${p.id===cur?'selected':''}" onclick="selectProfile('${esc(p.id)}').then(renderOnboarding)">
+            <strong>${esc(lang==='es'?p.name_es:p.name_en)}</strong>
+            <span>${esc(lang==='es'?p.description_es:p.description_en)}</span>
+          </button>`).join('')}
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost press" onclick="onboardingStep=0;renderOnboarding()">← Atrás</button>
+        <button class="btn-accent press" onclick="onboardingStep=2;renderOnboarding()">Siguiente: Conectar IA →</button>
+      </div>`;
+  } else {
+    const hasReal = providers.some(p => p.configured && p.id !== 'demo' && p.id !== 'custom');
+    card.innerHTML = `
+      <div class="step-dots">${dots}</div>
+      <h2>Paso 3 — ¿Listo para chatear con tus archivos?</h2>
+      <p class="sub">La protección de archivos y el OCR offline funcionan <strong>sin internet</strong>. Para que el chat razone y resuma tus documentos, conecta tu IA favorita (Anthropic Claude, OpenAI, Gemini u Ollama 100% local).</p>
+      <div class="${hasReal?'banner-ok':'banner-info'}" style="margin-bottom:14px">
+        ${hasReal
+          ? '<strong>¡Ya tienes un proveedor de IA conectado!</strong> Puedes soltar tu primer archivo y preguntar enseguida.'
+          : '<strong>Sin API key todavía:</strong> Puedes empezar ahora mismo en <strong>Modo Prueba Local</strong> (simulador offline para verificar que tus datos se ocultan) o conectar tu llave de Claude, OpenAI, Gemini u Ollama en 30 segundos.'}
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost press" onclick="onboardingStep=1;renderOnboarding()">← Atrás</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn-ghost press" onclick="closeOnboarding();openDrawer('settings')">Conectar API Key</button>
+          <button class="btn-accent press" onclick="closeOnboarding()">Empezar en el Chat →</button>
+        </div>
+      </div>`;
+  }
+}
+
+/* ================= CORE API ACTIONS ================= */
+async function createSession(profileId) {
+  const res = await fetch('/api/sessions', {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ profile: profileId }),
+  });
+  session = await res.json();
+  selectedDocIdx = 0;
+  renderAll();
+}
+
+async function selectProfile(profileId) {
+  if (!session) return createSession(profileId);
+  if (session.profile.id === profileId) return;
+  const res = await fetch(`/api/sessions/${session.session_id}/profile`, {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ profile: profileId }),
+  });
+  if (!res.ok) return;
+  session = await res.json();
+  renderAll();
+  showToast(`Perfil activo: ${lang==='es'?session.profile.name_es:session.profile.name_en}`);
+}
+
+async function resetSession() {
+  const pid = session ? session.profile.id : 'max';
+  if (session) await fetch('/api/sessions/' + session.session_id, { method: 'DELETE' });
+  await createSession(pid);
+  showToast(lang==='es' ? 'Nuevo chat iniciado — bóveda anterior limpiada' : 'New private chat started');
+}
+
+async function uploadFiles(fileList) {
+  if (!fileList || !fileList.length || !session) return;
+  const prog = document.getElementById('uploadProgressInline');
+  prog.textContent = lang==='es' ? 'Procesando localmente (OCR offline si es escaneado)...' : 'Processing locally...';
+  const fd = new FormData();
+  for (const f of fileList) fd.append('files', f);
+  try {
+    const res = await fetch(`/api/sessions/${session.session_id}/upload`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) return alert(data.detail || 'Upload error');
+    session = data.session;
+    selectedDocIdx = Math.max(0, session.documents.length - 1);
+    renderAll();
+    const total = Object.values(session.totals_by_category || {}).reduce((a,b)=>a+b, 0);
+    showToast(`${data.added.length} archivo(s) protegido(s) · ${total} datos ocultos (0 fugas)`);
+  } finally {
+    prog.textContent = '';
+    document.getElementById('fileInput').value = '';
+  }
+}
+
+async function addCustomTerm(inputId, kindId) {
+  const inp = document.getElementById(inputId);
+  const kind = document.getElementById(kindId).value;
+  const term = inp.value.trim();
+  if (!term || !session) return;
+  const res = await fetch(`/api/sessions/${session.session_id}/custom-term`, {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ term, kind }),
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.detail || 'Error');
+  inp.value = '';
+  session = data.session;
+  renderAll();
+  const entry = session.custom_terms.find(c => c.term.toLowerCase() === term.toLowerCase());
+  showToast(`"${term}" oculto en mayúsculas/acentos${entry ? ` (${entry.matches} coincidencias)` : ''}`);
+}
+
+async function removeCustomTerm(idx) {
+  if (!session) return;
+  const res = await fetch(`/api/sessions/${session.session_id}/custom-term/${idx}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok) return;
+  session = data.session;
+  renderAll();
+}
+
+async function saveKey(pid) {
+  const inp = document.getElementById('key-' + pid);
+  const res = await fetch('/api/providers/key', {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ provider: pid, api_key: inp.value }),
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.detail || 'Error');
+  inp.value = '';
+  providers = data.providers;
+  renderProviders();
+  if (activeDrawer === 'settings') renderSettingsDrawer();
+  showToast(`Llave de ${pid} guardada en el Keychain de tu computadora`);
+}
+
+async function sendChat(prefill) {
+  const inp = document.getElementById('chatInput');
+  const text = (prefill ?? inp.value).trim();
+  if (!text || !session) return;
+  inp.value = '';
+  autoGrow(inp);
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  const pid = document.getElementById('providerSelect').value;
+  const p = providers.find(x => x.id === pid);
+  const model = customModelOverride || (p ? p.default_model : '');
+  try {
+    const res = await fetch(`/api/sessions/${session.session_id}/chat`, {
+      method: 'POST', headers: {'content-type':'application/json'},
+      body: JSON.stringify({ message: text, provider: pid, model, base_url: customBaseUrlVal, lang }),
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.detail || 'Chat error');
+    session = data.session;
+    renderAll();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(
+    () => showToast(lang==='es' ? 'Copiado limpio — listo para Word o Email' : 'Copied to clipboard'),
+    () => {}
+  );
+}
+
+function toggleLang() {
+  lang = lang === 'es' ? 'en' : 'es';
+  applyLang();
+  renderAll();
+}
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.getElementById('chatInput').placeholder = t('placeholder');
+  updateZoomUI();
+}
+
+function toggleScreenShare() {
+  screenShare = !screenShare;
+  updateZoomUI();
+  renderAll();
+  showToast(screenShare
+    ? 'Modo Zoom ACTIVADO: nombres ocultos también en tu pantalla'
+    : 'Modo Zoom DESACTIVADO: nombres reales restaurados solo en tu pantalla');
+}
+
+function updateZoomUI() {
+  const btn = document.getElementById('zoomBtn');
+  btn.classList.toggle('on', screenShare);
+  document.getElementById('zoomLbl').textContent = screenShare
+    ? (lang==='es' ? 'Modo Zoom: ON' : 'Zoom Masking: ON')
+    : (lang==='es' ? 'Modo Zoom: OFF' : 'Zoom Masking: OFF');
+  document.getElementById('zoomSub').textContent = screenShare
+    ? (lang==='es' ? 'Ocultando datos reales en tu pantalla' : 'Hiding real values on screen')
+    : (lang==='es' ? 'Ves datos reales solo en tu PC' : 'Real values shown locally');
+}
+
+function renderProviders() {
+  const sel = document.getElementById('providerSelect');
+  const prev = sel.value;
+  const def = prev || (providers.find(p => p.configured && p.id !== 'demo' && p.id !== 'custom')?.id) || 'demo';
+  sel.innerHTML = providers.map(p => `<option value="${esc(p.id)}" ${p.id===def?'selected':''}>${p.configured?'● ':'○ '}${esc(p.name)}</option>`).join('');
+  onProviderChange();
+}
+
+function onProviderChange() {
+  const pid = document.getElementById('providerSelect').value;
+  const p = providers.find(x => x.id === pid);
+  customModelOverride = '';
+  const hint = document.getElementById('composerModelHint');
+  if (pid === 'demo') {
+    hint.textContent = lang==='es' ? 'Modo Prueba Offline (sin IA)' : 'Offline Demo Mode (no AI)';
+  } else if (p && !p.configured && pid !== 'ollama') {
+    hint.innerHTML = `<a href="#" onclick="openDrawer('settings');return false" style="color:var(--accent);font-weight:600">Conectar llave de ${esc(pid)}</a>`;
+  } else {
+    hint.textContent = p ? p.default_model : '';
+  }
+}
+
+/* ================= RENDER MAIN VIEW ================= */
+function renderAll() {
+  if (!session) return;
+  const totalProtected = Object.values(session.totals_by_category || {}).reduce((a,b)=>a+b, 0);
+
+  // Header profile dropdown
+  const hp = document.getElementById('headerProfileSelect');
+  hp.innerHTML = profiles.map(p => `<option value="${esc(p.id)}" ${p.id===session.profile.id?'selected':''}>${esc(lang==='es'?p.name_es:p.name_en)}</option>`).join('');
+
+  document.getElementById('sideProtectedCount').textContent = totalProtected;
+  document.getElementById('sideDocCount').textContent = session.documents.length;
+  document.getElementById('headerShieldText').textContent = totalProtected
+    ? `100% Local · ${totalProtected} protegidos · 0 fugas`
+    : '100% Local · 0 fugas';
+
+  // Sidebar file list
+  const sfl = document.getElementById('sideFileList');
+  if (!session.documents.length) {
+    sfl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:4px 8px">${lang==='es'?'Aún sin archivos':'No files yet'}</div>`;
+  } else {
+    sfl.innerHTML = session.documents.map((d, i) => {
+      const n = Object.values(d.audit.category_counts || {}).reduce((a,b)=>a+b, 0);
+      return `
+        <div class="file-mini press" onclick="selectedDocIdx=${i};openDrawer('inspector')">
+          <div style="min-width:0">
+            <div class="file-mini-name" title="${esc(d.filename)}">${esc(d.filename)}</div>
+            <div class="file-mini-meta">${esc(d.file_type.toUpperCase())} · ${n} protegidos</div>
+          </div>
+          <a class="icon-btn" style="width:26px;height:26px" title="Descargar copia segura" href="/api/sessions/${session.session_id}/documents/${i}/download" onclick="event.stopPropagation()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
+        </div>`;
+    }).join('');
+  }
+
+  // Composer attached chips
+  const strip = document.getElementById('attachedStrip');
+  const chips = [];
+  session.documents.forEach((d, i) => {
+    const n = Object.values(d.audit.category_counts || {}).reduce((a,b)=>a+b, 0);
+    chips.push(`<button class="att-chip press" onclick="selectedDocIdx=${i};openDrawer('inspector')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>${esc(d.filename)}</span>
+      <span style="opacity:.75">· ${n} ✓</span>
+    </button>`);
+  });
+  (session.custom_terms || []).forEach(c => {
+    const label = screenShare ? 'Término oculto' : c.term;
+    chips.push(`<button class="att-chip press" style="background:var(--blue-soft);border-color:var(--blue-border);color:var(--blue-ink)" onclick="openDrawer('shield')">
+      <span>${esc(label)} → ${esc(c.token)}</span>
+    </button>`);
+  });
+  if (chips.length) {
+    strip.style.display = 'flex';
+    strip.innerHTML = chips.join('');
+  } else {
+    strip.style.display = 'none';
+  }
+
+  document.getElementById('composerDisclaimer').textContent =
+    lang==='es' ? session.profile.disclaimer_es : session.profile.disclaimer_en;
+
+  renderChatStage();
+  if (activeDrawer) renderActiveDrawer();
+}
+
+function renderChatStage() {
+  const inner = document.getElementById('chatInner');
+  const prompts = lang==='es' ? session.profile.quick_prompts_es : session.profile.quick_prompts_en;
+  const titles = lang==='es'
+    ? ['Resumir y hallazgos clave', 'Detectar errores o duplicados', 'Análisis profesional completo']
+    : ['Summarize key findings', 'Spot errors or duplicates', 'Full professional analysis'];
+
+  if (!session.chat.length) {
+    inner.innerHTML = `
+      <div class="welcome">
+        <div class="welcome-badge">
+          <span class="pulse-dot"></span>
+          <span>${esc(t('welcomeBadge'))}</span>
+        </div>
+        <h1>${esc(t('welcomeTitle'))}</h1>
+        <p>${esc(t('welcomeSub'))}</p>
+        <div class="welcome-drop press" onclick="document.getElementById('fileInput').click()">
+          <div class="welcome-drop-left">
+            <div class="wd-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+              <strong>${esc(t('dropCtaTitle'))}</strong>
+              <span>${esc(t('dropCtaSub'))}</span>
+            </div>
+          </div>
+          <span class="btn-accent" style="padding:7px 12px;font-size:12px">Subir</span>
+        </div>
+        <div class="starter-grid">
+          ${prompts.map((p, idx) => `
+            <button class="starter-card press" onclick="sendChat(${JSON.stringify(p).replace(/"/g,'&quot;')})">
+              <strong>${esc(titles[idx] || 'Acción rápida')}</strong>
+              <span>${esc(p)}</span>
+            </button>`).join('')}
+        </div>
+      </div>`;
+    return;
+  }
+
+  inner.innerHTML = session.chat.map((m, idx) => {
+    const text = screenShare ? m.content_tokens : m.content_real;
+    const modeParam = screenShare ? 'tokens' : 'real';
+    if (m.role === 'user') {
+      return `
+        <div class="msg-row user">
+          <div class="msg-bubble-user">${esc(text)}</div>
+          <div class="msg-sent-sub">Enviado a la IA como: <code>${esc(m.content_tokens.slice(0,110))}${m.content_tokens.length>110?'…':''}</code></div>
+        </div>`;
+    }
+    return `
+      <div class="msg-row">
+        <div class="msg-ai-wrap">
+          <div class="ai-avatar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div class="msg-ai-card">
+            ${renderMarkdown(text)}
+            <div class="msg-actions">
+              <span>Guard: 0 fugas · ${esc(m.provider)}/${esc(m.model)} · ${m.tokens_in_prompt} protegidos</span>
+              <div class="msg-action-btns">
+                <button class="chip-action press" onclick="copyText(${JSON.stringify(text).replace(/"/g,'&quot;')})">Copiar</button>
+                <a class="chip-action press" href="/api/sessions/${session.session_id}/chat/${idx}/docx?mode=${modeParam}">Word (.docx)</a>
+                <button class="chip-action press" onclick="const e=document.getElementById('pf-${idx}');e.style.display=e.style.display==='none'?'block':'none'">Ver seudónimos</button>
+              </div>
+            </div>
+            <div id="pf-${idx}" class="proof-box" style="display:none">${highlightTokens(esc(m.content_tokens))}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const sc = document.getElementById('chatScroll');
+  sc.scrollTop = sc.scrollHeight;
+}
+
+/* ================= DRAWER RENDERERS ================= */
+function renderActiveDrawer() {
+  if (activeDrawer === 'shield') renderShieldDrawer();
+  else if (activeDrawer === 'inspector') renderInspectorDrawer();
+  else if (activeDrawer === 'bridge') renderBridgeDrawer();
+  else if (activeDrawer === 'audit') renderAuditDrawer();
+  else if (activeDrawer === 'settings') renderSettingsDrawer();
+}
+
+let bridgeInputVal = '';
+let bridgeResult = null;
+
+function renderBridgeDrawer() {
+  const el = document.getElementById('drawerBridgeBody');
+  const allRedacted = (session.documents || []).map(d => `--- ${d.filename} ---\n${d.redacted_text}`).join('\n\n');
+  const dlLinks = (session.documents || []).map((d, i) =>
+    `<a class="chip-action press" href="/api/sessions/${session.session_id}/documents/${i}/download">⬇ ${esc(d.filename)} (seguro)</a>`
+  ).join('');
+
+  const restoredText = bridgeResult ? (screenShare ? bridgeResult.text_tokens : bridgeResult.text_real) : '';
+  el.innerHTML = `
+    <div class="banner-info">
+      <strong>¿Usas Thomson Reuters CoCounsel, Westlaw, Lexis+ AI, Harvey, UltraTax o ChatGPT web?</strong><br>
+      Esas plataformas cerradas no ofrecen API pública directa — usa este puente en 3 pasos para trabajar con ellas <strong>sin revelar jamás la identidad ni los datos sensibles de tu cliente</strong>.
+    </div>
+
+    <div class="prof-card">
+      <strong>Paso 1 — Lleva la versión protegida a Thomson Reuters / plataforma externa</strong>
+      <span>Copia el texto seudonimizado o descarga tu copia limpia (.docx / .xlsx sin metadatos) y súbela a CoCounsel, Westlaw o tu plataforma web.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn-accent press" style="padding:7px 12px;font-size:12px" ${allRedacted?'':'disabled'} onclick="copyText(${JSON.stringify(allRedacted).replace(/"/g,'&quot;')})">Copiar texto protegido</button>
+        ${dlLinks}
+      </div>
+    </div>
+
+    <div class="prof-card">
+      <strong>Paso 2 — Pega aquí la respuesta de Thomson Reuters / plataforma externa</strong>
+      <span>La respuesta vendrá con seudónimos (ej. <code>First_Ab12 Last_Ab12</code>, <code>CASE_ab12</code>). Veil los restaurará localmente en tu PC.</span>
+      <textarea id="bridgeInput" rows="5" style="width:100%;margin-top:8px;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font-size:12.5px"
+        placeholder="Pega aquí el análisis, borrador o resumen generado por Thomson Reuters CoCounsel, Westlaw o cualquier plataforma..."
+        oninput="bridgeInputVal=this.value">${esc(bridgeInputVal)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-primary press" onclick="runBridgeRehydrate()">Restaurar nombres reales localmente</button>
+        <button class="btn-ghost press" onclick="bridgeInputVal='';bridgeResult=null;renderBridgeDrawer()">Limpiar</button>
+      </div>
+    </div>
+
+    ${bridgeResult ? `
+      <div class="prof-card" style="border-color:var(--accent);background:var(--surface)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong>Paso 3 — Resultado restaurado en tu PC (${bridgeResult.tokens_rehydrated} datos restaurados)</strong>
+          <div style="display:flex;gap:6px">
+            <button class="chip-action press" onclick="copyText(${JSON.stringify(restoredText).replace(/"/g,'&quot;')})">Copiar limpio</button>
+            <button class="chip-action press" onclick="downloadBridgeDocx()">Exportar Word (.docx)</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;padding:10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);max-height:260px;overflow:auto">
+          ${renderMarkdown(restoredText)}
+        </div>
+      </div>` : ''}`;
+}
+
+async function runBridgeRehydrate() {
+  const txt = (document.getElementById('bridgeInput')?.value || '').trim();
+  if (!txt || !session) return showToast('Pega primero la respuesta externa con seudónimos');
+  bridgeInputVal = txt;
+  const res = await fetch(`/api/sessions/${session.session_id}/rehydrate`, {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ text: txt, source_name: 'Thomson Reuters / Plataforma Externa' }),
+  });
+  if (!res.ok) return alert('Error restaurando texto');
+  bridgeResult = await res.json();
+  renderBridgeDrawer();
+  showToast(`${bridgeResult.tokens_rehydrated} seudónimo(s) restaurado(s) localmente`);
+}
+
+async function downloadBridgeDocx() {
+  if (!bridgeResult || !session) return;
+  const res = await fetch(`/api/sessions/${session.session_id}/rehydrate-docx`, {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ text: bridgeResult.text_tokens, source_name: 'Thomson Reuters / Plataforma Externa' }),
+  });
+  if (!res.ok) return;
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `veil_restaurado_${session.session_id}.docx`;
+  a.click();
+}
+
+function renderShieldDrawer() {
+  const el = document.getElementById('drawerShieldBody');
+  const rows = session.protection_breakdown || [];
+  const terms = session.custom_terms || [];
+  el.innerHTML = `
+    <div>
+      <strong style="display:block;margin-bottom:8px">Perfil de Cumplimiento Activo</strong>
+      <div class="prof-grid">
+        ${profiles.map(p => `
+          <button class="prof-card press ${p.id===session.profile.id?'selected':''}" onclick="selectProfile('${esc(p.id)}')">
+            <strong>${esc(lang==='es'?p.name_es:p.name_en)}</strong>
+            <span>${esc(lang==='es'?p.description_es:p.description_en)}</span>
+          </button>`).join('')}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">
+        ${session.profile.frameworks.map(f => `<span class="side-pill" style="background:var(--blue-soft);color:var(--blue-ink)">${esc(f)}</span>`).join('')}
+      </div>
+    </div>
+
+    <div>
+      <strong style="display:block;margin-bottom:6px">Ocultar un nombre o dato específico</strong>
+      <p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Detecta mayúsculas, minúsculas, con/sin acentos y nombre/apellido por separado en todos tus archivos.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="drawerTermInput" style="flex:1;min-width:170px;padding:8px 10px;border:1px solid var(--border);border-radius:9px" placeholder="Ej. Mikel Martínez..." onkeydown="if(event.key==='Enter')addCustomTerm('drawerTermInput','drawerTermKind')" />
+        <select id="drawerTermKind" style="padding:8px;border:1px solid var(--border);border-radius:9px">
+          <option value="name">Persona / Nombre</option>
+          <option value="company">Empresa</option>
+          <option value="case_number">Caso / Expediente</option>
+          <option value="address">Dirección</option>
+          <option value="secret">Otro</option>
+        </select>
+        <button class="btn-accent press" onclick="addCustomTerm('drawerTermInput','drawerTermKind')">Ocultar</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+        ${terms.length ? terms.map((c, idx) => `
+          <span class="term-chip">${esc(screenShare?'[Oculto]':c.term)} → <code>${esc(c.token)}</code> (${c.matches}) <button onclick="removeCustomTerm(${idx})">×</button></span>
+        `).join('') : '<span style="font-size:12px;color:var(--muted)">Sin términos manuales añadidos todavía.</span>'}
+      </div>
+    </div>
+
+    <div>
+      <strong style="display:block;margin-bottom:8px">Qué se está protegiendo y bajo qué normativa</strong>
+      ${rows.length ? `
+        <table class="clean-table">
+          <thead><tr><th>Categoría</th><th>Cant.</th><th>Normativa</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td><strong>${esc(lang==='es'?r.label_es:r.label_en)}</strong></td><td><span class="side-pill ok">${r.count}</span></td><td style="font-size:11.5px;color:var(--muted)">${esc(r.law)}</td></tr>`).join('')}</tbody>
+        </table>` : '<div style="font-size:12.5px;color:var(--muted)">Sube un archivo en el chat para ver el desglose exacto de entidades protegidas.</div>'}
+    </div>`;
+}
+
+function renderInspectorDrawer() {
+  const el = document.getElementById('drawerInspectorBody');
+  if (!session.documents.length) {
+    el.innerHTML = `<div class="banner-info">Sube un archivo Excel, Word, PDF o foto en el chat para comparar aquí tu documento original contra la versión protegida que ve la IA.</div>`;
+    return;
+  }
+  const doc = session.documents[selectedDocIdx] || session.documents[0];
+  const pills = session.documents.map((d, i) =>
+    `<button class="${i===selectedDocIdx?'btn-primary':'btn-ghost'} press" style="padding:6px 11px;font-size:12px" onclick="selectedDocIdx=${i};renderInspectorDrawer()">${esc(d.filename)}</button>`
+  ).join('');
+  const warns = (doc.audit.warnings || []).map(w => `<div class="banner-warn">${esc(w)}</div>`).join('');
+  const meta = (doc.audit.metadata_stripped || []).length
+    ? `<div class="banner-ok"><strong>Metadatos eliminados (Regla 4.4 PR):</strong> ${esc(doc.audit.metadata_stripped.join(', '))}</div>` : '';
+  const orig = screenShare ? '[Oculto en pantalla porque Modo Zoom está ACTIVO]' : doc.original_preview;
+
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${pills}</div>
+      <a class="btn-accent press" style="padding:7px 12px;font-size:12px" href="/api/sessions/${session.session_id}/documents/${doc.index}/download">Descargar copia segura</a>
+    </div>
+    ${warns}${meta}
+    <div class="split-grid">
+      <div class="code-card">
+        <div class="code-card-head" style="background:var(--accent-soft);color:var(--accent-ink)">
+          <span>EXACTAMENTE lo que ve la IA</span><span>Guard: 0 fugas</span>
+        </div>
+        <pre>${highlightTokens(esc(doc.redacted_text || '(Sin texto)'))}</pre>
+      </div>
+      <div class="code-card">
+        <div class="code-card-head" style="background:var(--bg)">
+          <span>Tu archivo local (nunca sale)</span>
+          <button class="chip-action press" onclick="maskSelection()">Ocultar selección</button>
+        </div>
+        <pre>${esc(orig || '(Vacío)')}</pre>
+      </div>
+    </div>`;
+}
+
+async function maskSelection() {
+  const sel = (window.getSelection ? window.getSelection().toString() : '').trim();
+  if (!sel || sel.length < 2) return showToast('Sombrea primero un nombre o dato en el panel derecho');
+  const res = await fetch(`/api/sessions/${session.session_id}/custom-term`, {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ term: sel, kind: 'name' }),
+  });
+  if (res.ok) {
+    session = (await res.json()).session;
+    renderAll();
+    showToast(`"${sel}" ocultado en toda la sesión`);
+  }
+}
+
+function renderAuditDrawer() {
+  const a = session.audit_summary;
+  document.getElementById('drawerAuditBody').innerHTML = `
+    <div class="banner-ok">
+      <strong>Evidencia Zero-PII:</strong> Registra hashes SHA-256, conteos por categoría, metadatos eliminados y verificación <code>Guard: 0 fugas</code> — <strong>jamás guarda datos reales</strong>.
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="prof-card"><span>Documentos protegidos</span><strong style="font-size:18px">${a.documents_processed}</strong></div>
+      <div class="prof-card"><span>Fugas / Leaks</span><strong style="font-size:18px;color:var(--accent)">${a.total_unrepaired_leaks}</strong></div>
+    </div>
+    <div class="prof-card">
+      <strong>Certificado Imprimible (HTML / Guardar como PDF)</strong>
+      <span>Ideal para archivar en el expediente del cliente o presentar en auditorías (Regla 1.19 PR, IRS Pub 4557, HIPAA, FINRA, SOC 2).</span>
+      <div style="margin-top:8px"><button class="btn-accent press" onclick="window.open('/api/sessions/${session.session_id}/audit?format=html','_blank')">Abrir Certificado HTML / PDF</button></div>
+    </div>
+    <div class="prof-card">
+      <strong>Auditoría Técnica (JSON)</strong>
+      <span>Formato estructurado para equipos de IT, SIEM o sistemas corporativos de SOC 2 / ISO 27001.</span>
+      <div style="margin-top:8px"><button class="btn-primary press" onclick="window.open('/api/sessions/${session.session_id}/audit?format=json','_blank')">Descargar JSON</button></div>
+    </div>`;
+}
+
+async function saveProviderCfg(pid) {
+  const base_url = document.getElementById('url-' + pid)?.value ?? null;
+  const model = document.getElementById('mdl-' + pid)?.value ?? null;
+  const auth_header = document.getElementById('hdr-' + pid)?.value ?? null;
+  const keyVal = document.getElementById('key-' + pid)?.value ?? '';
+  const r1 = await fetch('/api/providers/config', {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ provider: pid, base_url, model, auth_header }),
+  });
+  if (!r1.ok) return alert('Error saving server config');
+  let data = await r1.json();
+  if (keyVal.trim()) {
+    const r2 = await fetch('/api/providers/key', {
+      method: 'POST', headers: {'content-type':'application/json'},
+      body: JSON.stringify({ provider: pid, api_key: keyVal }),
+    });
+    if (r2.ok) data = await r2.json();
+  }
+  providers = data.providers;
+  renderProviders();
+  renderSettingsDrawer();
+  showToast(`Configuración de ${pid} guardada`);
+}
+
+async function testProvider(pid) {
+  const base_url = document.getElementById('url-' + pid)?.value ?? null;
+  const api_key = document.getElementById('key-' + pid)?.value ?? null;
+  const res = await fetch('/api/providers/test', {
+    method: 'POST', headers: {'content-type':'application/json'},
+    body: JSON.stringify({ provider: pid, base_url, api_key }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast(`✓ Conectado a ${pid} (${data.models.length} modelo(s) detectados)`);
+    const pv = await fetch('/api/providers').then(r => r.json());
+    providers = pv.providers;
+    renderProviders();
+    renderSettingsDrawer();
+  } else {
+    showToast(`No se pudo conectar a ${data.base_url || pid} — verifica que esté corriendo`);
+  }
+}
+
+function renderSettingsDrawer() {
+  const byId = Object.fromEntries(providers.map(p => [p.id, p]));
+  const localIds = ['omniroute', 'ollama', 'lmstudio'];
+  const cloudIds = ['anthropic', 'openai', 'gemini'];
+  const tips = {
+    omniroute: 'Router local OpenAI-compatible (puerto por defecto 20128)',
+    ollama: 'IA 100% offline en tu Mac/PC (puerto 11434, sin API key)',
+    lmstudio: 'LM Studio, vLLM o llama.cpp local (puerto 1234)',
+    anthropic: 'console.anthropic.com → API Keys (Claude)',
+    openai: 'platform.openai.com → API Keys (GPT-4.1 / GPT-4o)',
+    gemini: 'aistudio.google.com → Get API Key (Gemini)',
+  };
+
+  const renderLocalCard = (pid) => {
+    const p = byId[pid];
+    if (!p) return '';
+    return `
+      <div class="prof-card" style="gap:7px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${esc(p.name)}</strong>
+          <span class="side-pill ${p.running?'ok':''}">${p.running ? `Conectado (${p.models.length} modelos)` : 'Apagado'}</span>
+        </div>
+        <span>${esc(tips[pid])}</span>
+        <div class="key-input-row">
+          <input id="url-${pid}" value="${esc(p.base_url)}" placeholder="http://127.0.0.1:..." />
+          <input id="mdl-${pid}" value="${esc(p.default_model)}" placeholder="modelo" style="max-width:140px" />
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${pid!=='ollama' ? `<input type="password" id="key-${pid}" placeholder="API Key (opcional)" style="flex:1;min-width:130px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px" />` : ''}
+          <button class="btn-ghost press" style="padding:6px 10px;font-size:12px" onclick="testProvider('${pid}')">Probar</button>
+          <button class="btn-primary press" style="padding:6px 11px;font-size:12px" onclick="saveProviderCfg('${pid}')">Guardar</button>
+        </div>
+      </div>`;
+  };
+
+  const comp = byId.company;
+  document.getElementById('drawerSettingsBody').innerHTML = `
+    <div class="banner-info">
+      <strong>Compatible con cualquier arquitectura:</strong> usa <strong>OmniRoute</strong>, IA 100% local (<strong>Ollama / LM Studio</strong>), un <strong>servidor privado de tu firma</strong> (VPC, Azure OpenAI, AWS Bedrock, LiteLLM), tu API key de la nube, o el <strong>Puente Externo</strong> para <strong>Thomson Reuters CoCounsel / Westlaw</strong>.
+    </div>
+
+    <strong style="font-size:13px">1. Routers e IA 100% Local (Sin salir de tu computadora)</strong>
+    ${localIds.map(renderLocalCard).join('')}
+
+    <strong style="font-size:13px;margin-top:4px">2. Servidor Privado de tu Compañía / Bufete (On-Prem / VPC / Azure / Bedrock)</strong>
+    <div class="prof-card" style="gap:7px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>${esc(comp.name)}</strong>
+        <span class="side-pill ${comp.configured?'ok':''}">${comp.configured ? 'Configurado ✓' : 'Sin configurar'}</span>
+      </div>
+      <span>Conecta cualquier endpoint corporativo OpenAI-compatible (vLLM interno, Azure OpenAI, AWS Bedrock Gateway, LiteLLM). La llave se guarda en el Keychain.</span>
+      <div class="key-input-row">
+        <input id="url-company" value="${esc(comp.base_url)}" placeholder="https://ai.tu-bufete.com/v1" />
+        <input id="mdl-company" value="${esc(comp.default_model)}" placeholder="modelo (ej. gpt-4o)" style="max-width:155px" />
+      </div>
+      <div class="key-input-row">
+        <input type="password" id="key-company" placeholder="Token / API Key corporativa (Keychain)" />
+        <input id="hdr-company" value="${esc(comp.auth_header || 'Authorization')}" placeholder="Header (Authorization o api-key)" style="max-width:155px" />
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-ghost press" style="padding:6px 10px;font-size:12px" onclick="testProvider('company')">Probar conexión</button>
+        <button class="btn-accent press" style="padding:6px 12px;font-size:12px" onclick="saveProviderCfg('company')">Guardar servidor</button>
+      </div>
+    </div>
+
+    <strong style="font-size:13px;margin-top:4px">3. Proveedores en la Nube (API Key propia en Keychain)</strong>
+    <div>
+      ${cloudIds.map(pid => {
+        const p = byId[pid];
+        return `<div class="key-row" style="display:block">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>${esc(p.name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(tips[pid]||'')}</div></div>
+            <span class="side-pill ${p.configured?'ok':''}">${p.configured?'En Keychain ✓':'Sin llave'}</span>
+          </div>
+          <div class="key-input-row">
+            <input type="password" id="key-${esc(pid)}" placeholder="Pega tu API key aquí..." />
+            <button class="btn-primary press" style="padding:7px 12px;font-size:12px" onclick="saveKey('${esc(pid)}')">Guardar</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <strong style="font-size:13px;margin-top:4px">4. Thomson Reuters CoCounsel, Westlaw, Lexis+ AI y Plataformas Cerradas</strong>
+    <div class="prof-card" style="background:var(--bg)">
+      <strong>Puente Externo (Copiar Protegido → Pegar y Restaurar)</strong>
+      <span>Como Thomson Reuters CoCounsel / Westlaw / UltraTax son plataformas cerradas sin API pública directa, Veil genera tu copia protegida sin datos del cliente y luego restaura los nombres reales en 1 clic cuando pegues su respuesta.</span>
+      <div style="margin-top:8px"><button class="btn-accent press" style="padding:7px 12px;font-size:12px" onclick="openDrawer('bridge')">Abrir Puente Thomson Reuters →</button></div>
+    </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>

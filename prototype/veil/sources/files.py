@@ -17,7 +17,7 @@ from ..detect import KnownValues
 from .core import Container, Report
 from .sql import run
 
-EXTS = {".json", ".jsonl", ".ndjson", ".csv"}
+EXTS = {".json", ".jsonl", ".ndjson", ".csv", ".xlsx", ".xlsm", ".xls"}
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".veil", "captures"}
 
 
@@ -72,8 +72,17 @@ def iter_files(paths: Iterable[str]) -> Iterable[str]:
 
 def seed_files(known: KnownValues, paths: Iterable[str], max_bytes: int = 50_000_000) -> Report:
     containers, data = [], {}
+    excel_reports: list[Report] = []
     for path in iter_files(paths):
         if os.path.getsize(path) > max_bytes:
+            continue
+        ext = os.path.splitext(path)[1].lower()
+        if ext in (".xlsx", ".xlsm", ".xls"):
+            try:
+                from .excel import seed_excel
+                excel_reports.append(seed_excel(known, path))
+            except Exception:
+                continue
             continue
         try:
             groups = _records(path)
@@ -85,4 +94,8 @@ def seed_files(known: KnownValues, paths: Iterable[str], max_bytes: int = 50_000
             cols = {k: {"json": isinstance(v, (dict, list))} for r in rows[:300] for k, v in r.items() if k != "__key"}
             containers.append(Container(name, "__key", cols, rows[:300], {}))
             data[name] = rows
-    return run(known, containers, lambda c, cols: iter(data[c.name]))
+    rep = run(known, containers, lambda c, cols: iter(data[c.name])) if containers else Report()
+    for er in excel_reports:
+        rep.fields.extend(er.fields)
+        rep.added += er.added
+    return rep

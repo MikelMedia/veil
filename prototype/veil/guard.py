@@ -29,11 +29,20 @@ from .match import Matcher, Prefixes
 UNREPAIRABLE = ("thinking", "signature", "redacted_thinking")
 WITHHELD = ("[veil: output withheld - it contained personal data in an escaped/encoded form "
             "(e.g. sed -n l, octal or \\x escapes). Read the data normally; values are pseudonymised.]")
-PATTERN_KINDS = {"email", "phone", "ipv4", "card", "secret", "id_number"}
+PATTERN_KINDS = {
+    "email", "phone", "ipv4", "card", "secret", "id_number",
+    "ssn", "itin", "ein", "ptin", "merchant_reg", "tax_form_id", "postal_code",
+    "bank_account", "routing", "brokerage_account", "case_number", "party",
+    "deed_number", "catastro", "mrn", "policy_number", "medical_date",
+    "dependent", "marital_status", "dob",
+}
 # Protocol structure, never content: a seeded last name "Read" must not rename the Read tool.
 STRUCTURAL = {"type", "id", "tool_use_id", "role", "cache_control", "media_type", "signature"}
 TOOL_BLOCKS = {"tool_use", "server_tool_use", "mcp_tool_use", "tool_reference"}
-TRUNCATABLE = {"name", "first_name", "last_name", "email", "username", "address", "secret", "id_number"}
+TRUNCATABLE = {
+    "name", "first_name", "last_name", "email", "username", "address", "secret", "id_number",
+    "ssn", "itin", "ein", "bank_account", "case_number", "party", "mrn", "policy_number", "dependent",
+}
 PARTIAL = "[veil:partial]"
 # Deliberately independent of the redactor's CONFIG_FIELDS: the guard must not
 # share the redactor's assumptions. Only scalar settings are skipped (a model id
@@ -269,11 +278,16 @@ class Guard:
                     if value and value not in s and free(a, b):
                         hits.append((a, b, PARTIAL, ix.kind_of(value), "partial"))
         if not frozen:
-            for span in detect(s, None, self.veil.vault.is_token):
+            prof_extra = list(self.veil.profile.scan_text(s)) if self.veil.profile is not None else []
+            if getattr(self.veil, "_custom_patterns", None):
+                prof_extra.extend(self.veil.scan_custom_terms(s))
+            for span in detect(s, None, self.veil.vault.is_token, prof_extra or None):
                 if self.veil.pseudonym_piece(span):
                     continue
+                if self.veil.profile is not None and span.priority < 10 and self.veil.profile.should_preserve_value(span.kind, span.value):
+                    continue
                 if not any(a < span.end and span.start < b for a, b, *_ in hits):
-                    tok = self.veil.vault.token_for(span.kind, span.value)
+                    tok = self.veil.vault.token_for(span.kind, span.value, span.group)
                     hits.append((span.start, span.end, tok, span.kind, "pattern"))
         if not hits:
             return s

@@ -8,9 +8,40 @@ import re
 import threading
 from typing import Any, Iterable
 
-from .detect import KnownValues, detect
+from .detect import COMMON_WORDS, KnownValues, Span, detect
 from .match import Matcher
 from .vault import Vault
+
+_ACCENT_CHAR_MAP = {
+    "a": "[aáàäâãå]",
+    "e": "[eéèëê]",
+    "i": "[iíìïî]",
+    "o": "[oóòöôõ]",
+    "u": "[uúùüû]",
+    "n": "[nñ]",
+    "c": "[cç]",
+}
+_CUSTOM_STOP = {
+    "de", "del", "la", "las", "el", "los", "san", "santa", "y", "e", "o", "en", "por", "para", "con",
+    "the", "and", "for", "inc", "llc", "corp", "ltd", "psc", "csp", "dr", "dra", "lcdo", "lcda", "sr", "sra", "mr", "mrs", "ms",
+}
+
+
+def _accent_insensitive_regex(phrase: str) -> re.Pattern:
+    """Compile a word-bounded, case- and accent-insensitive regex for a user-supplied term."""
+    import unicodedata
+    base = "".join(c for c in unicodedata.normalize("NFKD", phrase.strip()) if not unicodedata.combining(c))
+    parts = []
+    for ch in base:
+        if ch.isspace():
+            parts.append(r"\s+")
+        else:
+            low = ch.lower()
+            parts.append(_ACCENT_CHAR_MAP.get(low, re.escape(ch)))
+    body = "".join(parts)
+    prefix = r"(?<![A-Za-zÀ-ÿ0-9_])" if base and base[0].isalnum() else ""
+    suffix = r"(?![A-Za-zÀ-ÿ0-9_])" if base and base[-1].isalnum() else ""
+    return re.compile(prefix + body + suffix, re.I)
 
 
 # The person code inside each token shape: user_mz5z, user_mz5z+2@…, User Mz5z, First_Mz5z, Mz5z Example Street
@@ -66,44 +97,113 @@ class TokenPattern:
 
 
 class Veil:
-    def __init__(self, vault: Vault, known: KnownValues | None = None, ner=None):
+    def __init__(self, vault: Vault, known: KnownValues | None = None, ner=None, profile=None):
         self.vault = vault
         self.known = known if known is not None else KnownValues()  # an empty set is still this set
         self.ner = ner  # optional free-text detector (veil.ner.GlinerDetector)
-        self.quasi_mode = "warn"  # "redact": rare quasi-identifiers are pseudonymised too (veil/quasi.py)
+        self.profile = profile  # optional multi-profession compliance profile (veil.profiles.Profile)
+        self.quasi_mode = "redact" if (profile is not None and profile.redact_quasi) else "warn"
+        self._custom_patterns: list[tuple[re.Pattern, str, str | None]] = []  # (regex, kind, group)
         self._tokens = TokenPattern()
         self._phone_pieces: tuple[int, set[str]] = (-1, set())
         self._tokens_lock = threading.Lock()
         self._codes: dict[str, list[str]] = {}
         self._codes_version = -1
 
+    def add_custom_term(self, term: str, kind: str = "name", group: str | None = None) -> str:
+        """Register a user-supplied sensitive term with case-insensitive, accent-insensitive,
+        and name-part matching (e.g. 'Mikel Martinez' also matches 'MIKEL MARTÍNEZ',
+        'Martínez, Mikel', 'Mikel', and 'Martínez'). Returns the primary issued token."""
+        import unicodedata
+        clean = " ".join(term.strip().split())
+        if len(clean) < 2:
+            raise ValueError("Custom term must be at least 2 characters.")
+        grp = group or f"custom:{clean.lower()}"
+        words = clean.split(" ")
+
+        # Seed exact & common case/accent variants into KnownValues so Guard also catches transforms
+        ascii_v = "".join(c for c in unicodedata.normalize("NFKD", clean) if not unicodedata.combining(c))
+        old_min = self.known.min_len
+        self.known.min_len = min(old_min, len(clean))
+        try:
+            for variant in {clean, clean.upper(), clean.lower(), clean.title(), ascii_v, ascii_v.upper(), ascii_v.lower(), ascii_v.title()}:
+                self.known.add(variant, kind, grp)
+        finally:
+            self.known.min_len = old_min
+
+        # Primary accent- & case-insensitive pattern
+        self._custom_patterns.append((_accent_insensitive_regex(clean), kind, grp))
+
+        # If it looks like a multi-word name, also match "Last, First" and standalone parts >= 3 chars
+        if kind in ("name", "party", "dependent", "secret") and len(words) >= 2:
+            last_first = f"{words[-1]}, {words[0]}"
+            self._custom_patterns.append((_accent_insensitive_regex(last_first), kind, grp))
+            for idx, w in enumerate(words):
+                w_clean = w.strip(".,;:")
+                w_ascii = "".join(c for c in unicodedata.normalize("NFKD", w_clean) if not unicodedata.combining(c)).lower()
+                if len(w_clean) >= 3 and w_ascii not in _CUSTOM_STOP and w_ascii not in COMMON_WORDS:
+                    part_kind = "first_name" if (kind == "name" and idx == 0) else ("last_name" if kind == "name" else kind)
+                    self._custom_patterns.append((_accent_insensitive_regex(w_clean), part_kind, grp))
+                    self.known.add(w_clean, part_kind, grp)
+                    self.known.add(w_clean.upper(), part_kind, grp)
+
+        return self.vault.token_for(kind, clean, grp)
+
+    def scan_custom_terms(self, text: str) -> list[Span]:
+        if not self._custom_patterns:
+            return []
+        spans: list[Span] = []
+        for rx, kind, grp in self._custom_patterns:
+            for m in rx.finditer(text):
+                v = m.group()
+                if v and not self.vault.is_token(v):
+                    spans.append(Span(m.start(), m.end(), kind, v, grp, priority=12))
+        return spans
+
     # -- real -> token ---------------------------------------------------
-    def redact(self, text: str, free_text: bool = False) -> str:
-        """Real values -> tokens. `free_text` also runs the optional NER layer
-        (messages and tool results; never system prompts or tool schemas)."""
+    def redact_with_counts(self, text: str, free_text: bool = False) -> tuple[str, dict[str, int]]:
+        """Real values -> tokens, returning (redacted_text, counts_by_kind)."""
         extra = None
+        if self._custom_patterns:
+            extra = self.scan_custom_terms(text)
         if free_text and self.ner is not None:
             pattern = self.token_pattern()
             tokens = [(m.start(), m.end()) for m in pattern.finditer(text)] if pattern else []
             codes = self.codes()
             # never let NER re-redact pieces of existing tokens ("Ayp8" in "First_Ayp8 Last_Ayp8")
-            extra = [s for s in self.ner.find(text)
+            extra = (extra or []) + [s for s in self.ner.find(text)
                      if not any(a < s.end and s.start < b for a, b in tokens) and s.value.lower() not in codes]
+        if self.profile is not None:
+            pattern = self.token_pattern()
+            tokens = [(m.start(), m.end()) for m in pattern.finditer(text)] if pattern else []
+            prof_spans = [s for s in self.profile.scan_text(text)
+                          if not any(a < s.end and s.start < b for a, b in tokens)]
+            extra = (extra or []) + prof_spans
         if self.quasi_mode == "redact":
             # rare values, and common values in a rare combination on the same line (city +
             # job title of one person); no person group: shared values must not link people
             extra = (extra or []) + [dataclasses.replace(s, group=None) for s in self.known.find_quasi(text)] \
                 + [s for combo, _ in self.known.quasi_combos(text) for s in combo]
         spans = [s for s in detect(text, self.known, self.vault.is_token, extra) if not self.pseudonym_piece(s)]
+        if self.profile is not None:
+            spans = [s for s in spans if s.priority >= 10 or not self.profile.should_preserve_value(s.kind, s.value)]
         if not spans:
-            return text
+            return text, {}
         out, pos = [], 0
+        counts: dict[str, int] = {}
         for s in spans:
             out.append(text[pos:s.start])
             out.append(self.vault.token_for(s.kind, s.value, s.group))
+            counts[s.kind] = counts.get(s.kind, 0) + 1
             pos = s.end
         out.append(text[pos:])
-        return "".join(out)
+        return "".join(out), counts
+
+    def redact(self, text: str, free_text: bool = False) -> str:
+        """Real values -> tokens. `free_text` also runs the optional NER layer
+        (messages and tool results; never system prompts or tool schemas)."""
+        out, _ = self.redact_with_counts(text, free_text=free_text)
+        return out
 
     def pseudonym_piece(self, span) -> bool:
         """A phone-pattern hit that is (part of) one of our own phone pseudonyms: a model

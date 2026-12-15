@@ -68,4 +68,31 @@ def render(kind: str, c: str, secret: bytes, n: int = 1) -> str:
         n = int(_digits(secret, c, 4)) % 762
         net = ("192.0.2", "198.51.100", "203.0.113")[n // 254]
         return f"{net}.{n % 254 + 1}"
+    # Multi-profession domain-aware token prefixes (CPA, Legal/Notarial, Medical/HIPAA)
+    prefixes = {
+        "ssn": "SSN",
+        "itin": "ITIN",
+        "ein": "EIN",
+        "ptin": "PTIN",
+        "merchant_reg": "MERCH",
+        "bank_account": "ACCT",
+        "routing": "ROUTING",
+        "brokerage_account": "BROKER",
+        "tax_form_id": "FORMID",
+        "case_number": "CASE",
+        "party": "Party",
+        "deed_number": "DEED",
+        "catastro": "CAT",
+        "mrn": "MRN",
+        "policy_number": "POLICY",
+        "medical_date": "DATE",
+        "dependent": "Dep",
+        "marital_status": "STATUS",
+        "dob": "DOB",
+        "device_id": "DEV",
+    }
+    if kind in prefixes:
+        p = prefixes[kind]
+        tag = c.capitalize() if p in ("Party", "Dep") else c
+        return f"{p}_{tag}" + (f"_{v}" if v else "")
     return f"{kind}_{c}" + (f"_{v}" if v else "")
