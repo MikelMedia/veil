@@ -135,23 +135,28 @@ export class AuditLog {
     return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Certificado de Auditoría — Veil (${esc(data.session_id)})</title>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; max-width: 940px; margin: 32px auto; padding: 0 24px; line-height: 1.5; }
-  h1 { margin: 0 0 4px; font-size: 22px; }
-  h2 { margin: 26px 0 10px; font-size: 15.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0F1C2E; max-width: 940px; margin: 32px auto; padding: 0 24px; line-height: 1.5; }
+  .head-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .head-mark { width: 34px; height: 34px; border-radius: 8px; background: #0F1C2E; display: grid; place-items: center; padding: 5px; }
+  h1 { margin: 0; font-size: 21px; color: #0F1C2E; }
+  h2 { margin: 26px 0 10px; font-size: 15px; border-bottom: 2px solid #4EBFBF; padding-bottom: 5px; color: #0F1C2E; }
   .sub { color: #475569; font-size: 13px; margin-bottom: 16px; }
-  .banner { background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; padding: 14px 18px; margin: 14px 0; color: #065f46; }
+  .banner { background: #f0fafa; border: 1px solid #4EBFBF; border-left: 4px solid #7D468C; border-radius: 10px; padding: 14px 18px; margin: 14px 0; color: #0F1C2E; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
-  .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+  .card { background: #f6f7fb; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
   .k { font-size: 11px; text-transform: uppercase; color: #64748b; }
-  .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
-  .tag { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 3px 6px 3px 0; }
+  .v { font-size: 16px; font-weight: 700; margin-top: 2px; color: #0F1C2E; }
+  .tag { display: inline-block; background: #f5eef7; color: #6B3A79; border: 1px solid #d9b4e5; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 3px 6px 3px 0; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
   th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: #f8fafc; font-weight: 600; }
-  .pass { color: #047857; font-weight: 700; }
+  th { background: #f6f7fb; font-weight: 600; color: #0F1C2E; }
+  .pass { color: #176969; font-weight: 700; }
   .foot { margin-top: 28px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
 </style></head><body>
-  <h1>Certificado de Auditoría de Privacidad Local — Veil by Mikel Media</h1>
+  <div class="head-brand">
+    <div class="head-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="310 310 1012 1098" width="24" height="24"><polygon fill="#7D468C" points="1027.58 634.95 739.71 916.12 409.89 555.77 409.89 1398.22 318.3 1398.22 318.3 319.22 743.4 784.26 897.07 634.95 1027.58 634.95"/><polygon fill="#F2785C" points="1312.78 1398.22 1184.94 1398.22 900.76 1085.89 965.51 1020.8 1312.78 1398.22"/><polygon fill="#4EBFBF" points="1135.96 634.95 740.71 1015.77 575.64 840.96 508.87 904.04 737.36 1146.28 1267.48 634.95 1135.96 634.95"/></svg></div>
+    <h1>Certificado de Auditoría de Privacidad Local — Veil by Mikel Media</h1>
+  </div>
   <div class="sub">Session ID: <code>${esc(data.session_id)}</code> · Exportado: ${esc(data.exported_utc)} · veil.mikel.media</div>
   <div class="banner"><strong>Procesamiento 100% Local en el Navegador Verificado (Zero-PII Audit):</strong> Ningún archivo original fue subido a servidores de Mikel Media ni a terceros. Este certificado registra únicamente hashes SHA-256 y conteos de categorías protegidas — jamás almacena datos personales reales.</div>
   <div class="grid">

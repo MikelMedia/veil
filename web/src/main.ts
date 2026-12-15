@@ -245,7 +245,7 @@ function buildShellHtml(): string {
     <div class="brand-row">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <img src="/mikel-mark.svg" alt="Mikel Media" />
         </div>
         <div>
           <span>Veil</span>
@@ -338,8 +338,11 @@ function buildShellHtml(): string {
       <button class="foot-mini press" style="width:100%" data-open-drawer="legal">
         <span data-i18n="navLegal">Privacidad y Términos</span>
       </button>
-      <div style="text-align:center;font-size:10.5px;color:var(--muted)">
-        © 2026 <strong>Mikel Media</strong>
+      <div class="mm-wordmark-wrap">
+        <a href="https://mikel.media" target="_blank" rel="noopener" aria-label="Mikel Media">
+          <img class="mm-logo-light" src="/mikel-wordmark-light.svg" alt="Mikel Media" />
+          <img class="mm-logo-dark" src="/mikel-wordmark-dark.svg" alt="Mikel Media" />
+        </a>
       </div>
     </div>
   </aside>
@@ -351,10 +354,10 @@ function buildShellHtml(): string {
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
         <div class="mobile-brand-center">
-          <div class="brand-mark" style="width:23px;height:23px;border-radius:7px" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div class="brand-mark" style="width:25px;height:25px;border-radius:7px;padding:3px" aria-hidden="true">
+            <img src="/mikel-mark.svg" alt="Mikel Media" />
           </div>
-          <span>Veil <span style="font-weight:500;color:var(--muted);font-size:11.5px">Mikel Media</span></span>
+          <span>Veil <span style="font-weight:500;color:var(--muted);font-size:11.5px">by Mikel Media</span></span>
         </div>
         <button class="icon-btn press" id="openSideBtn" style="display:none" aria-label="Abrir menú">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
@@ -946,8 +949,9 @@ function renderChatStage() {
     inner.innerHTML = `
       <div class="welcome">
         <div class="hero-emblem" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <img src="/mikel-mark.svg" alt="Mikel Media" />
         </div>
+        <div class="hero-brand-pill"><span class="mm-diamond"></span><span>Veil · Mikel Media</span></div>
         <h1>${esc(t("welcomeTitle"))}</h1>
         <p class="welcome-sub"><span class="pulse-dot"></span><span>${esc(t("welcomeSub"))}</span></p>
         <div class="quick-pill-row">
