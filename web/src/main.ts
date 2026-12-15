@@ -52,7 +52,9 @@ const I18N = {
     navInspect: "Qué ve la IA",
     navBridge: "Puente CoCounsel / Web",
     navAudit: "Certificado auditoría",
+    navHow: "Cómo funciona (Diagrama)",
     navSettings: "Conectar IA y servidores",
+    navLegal: "Términos y Privacidad",
     sideFiles: "Archivos en este chat",
     btnWhatAiSees: "Qué ve la IA",
     attachBtn: "Adjuntar",
@@ -72,7 +74,9 @@ const I18N = {
     navInspect: "What AI sees",
     navBridge: "CoCounsel / Web Bridge",
     navAudit: "Audit certificate",
+    navHow: "How it works (Flowchart)",
     navSettings: "Connect AI & servers",
+    navLegal: "Terms & Privacy",
     sideFiles: "Files in this chat",
     btnWhatAiSees: "What AI sees",
     attachBtn: "Attach",
@@ -226,18 +230,23 @@ function setTheme(pref: string) {
 
 function buildShellHtml(): string {
   return `
+<div class="side-backdrop" id="sideBackdrop"></div>
 <div class="shell" id="shell">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand-row">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
         </div>
-        <span>Veil Shield</span>
+        <div>
+          <span>Veil</span>
+          <span class="brand-sub">by Mikel Media</span>
+        </div>
       </div>
       <button class="icon-btn press" aria-label="Toggle sidebar" id="btnCollapseSide">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
       </button>
+      <button class="icon-btn press mobile-menu-btn" aria-label="Cerrar menú" id="btnCloseMobileSide">✕</button>
     </div>
 
     <button class="new-chat-btn press" id="btnNewChat">
@@ -272,6 +281,12 @@ function buildShellHtml(): string {
           <span class="side-btn-left">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
             <span data-i18n="navAudit">Certificado auditoría</span>
+          </span>
+        </button>
+        <button class="side-btn press" data-open-drawer="how">
+          <span class="side-btn-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><line x1="12" y1="12" x2="12" y2="14"/></svg>
+            <span data-i18n="navHow">Cómo funciona (Diagrama)</span>
           </span>
         </button>
         <button class="side-btn press" data-open-drawer="settings">
@@ -317,12 +332,22 @@ function buildShellHtml(): string {
         </button>
         <button class="foot-mini press" id="btnLang">ES / EN</button>
       </div>
+      <button class="foot-mini press" style="width:100%" data-open-drawer="legal">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span data-i18n="navLegal">Términos y Privacidad</span>
+      </button>
+      <div style="text-align:center;font-size:10.5px;color:var(--muted);padding-top:2px">
+        © 2026 <strong>Mikel Media</strong> · veil.mikel.media
+      </div>
     </div>
   </aside>
 
   <main class="stage">
     <header class="stage-header">
       <div class="head-left">
+        <button class="icon-btn press mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <button class="icon-btn press" id="openSideBtn" style="display:none" aria-label="Open sidebar">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
         </button>
@@ -339,9 +364,10 @@ function buildShellHtml(): string {
       <div class="head-right">
         <button class="shield-status-pill press" data-open-drawer="shield">
           <span class="pulse-dot"></span>
-          <span id="headerShieldText">100% Navegador · 0 fugas</span>
+          <span id="headerShieldText">0 fugas</span>
         </button>
-        <button class="btn-ghost press" style="padding:5px 10px;font-size:12px" data-open-drawer="inspector" data-i18n="btnWhatAiSees">Qué ve la IA</button>
+        <button class="btn-ghost press desktop-only" style="padding:5px 10px;font-size:12px" data-open-drawer="how">Cómo funciona</button>
+        <button class="btn-ghost press desktop-only" style="padding:5px 10px;font-size:12px" data-open-drawer="inspector" data-i18n="btnWhatAiSees">Qué ve la IA</button>
       </div>
     </header>
 
@@ -387,7 +413,15 @@ function buildShellHtml(): string {
           </div>
         </div>
       </div>
-      <div class="composer-foot"><span id="composerDisclaimer"></span></div>
+      <div class="composer-foot">
+        <span id="composerDisclaimer"></span>
+        <span>·</span>
+        <button class="footer-link" data-open-drawer="how">Cómo funciona</button>
+        <span>·</span>
+        <button class="footer-link" data-open-drawer="legal">Términos y Privacidad</button>
+        <span>·</span>
+        <span><strong>Mikel Media</strong></span>
+      </div>
     </div>
 
     <input type="file" id="fileInput" multiple style="display:none"
@@ -428,6 +462,16 @@ function buildShellHtml(): string {
 <section class="drawer" id="drawer-settings" aria-label="Conectar IA y servidores">
   <div class="drawer-head"><h2>Conectar IA y Servidores</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
   <div class="drawer-body" id="drawerSettingsBody"></div>
+</section>
+
+<section class="drawer wide" id="drawer-how" aria-label="Cómo funciona Veil">
+  <div class="drawer-head"><h2>Cómo funciona Veil by Mikel Media</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+  <div class="drawer-body" id="drawerHowBody"></div>
+</section>
+
+<section class="drawer" id="drawer-legal" aria-label="Términos y Política de Privacidad">
+  <div class="drawer-head"><h2>Términos y Política de Privacidad</h2><button class="icon-btn press" data-close-drawer>✕</button></div>
+  <div class="drawer-body" id="drawerLegalBody"></div>
 </section>
 
 <div class="modal-wrap" id="onboardingModal" role="dialog" aria-modal="true" aria-label="Tutorial Veil">
@@ -636,7 +680,18 @@ async function handleSendChat(prefill?: string) {
 
 // -- Drawers & Onboarding ----------------------------------------------------
 
+function closeMobileSidebar() {
+  document.getElementById("sidebar")?.classList.remove("mobile-open");
+  document.getElementById("sideBackdrop")?.classList.remove("open");
+}
+
+function openMobileSidebar() {
+  document.getElementById("sidebar")?.classList.add("mobile-open");
+  document.getElementById("sideBackdrop")?.classList.add("open");
+}
+
 function openDrawer(name: string) {
+  closeMobileSidebar();
   closeDrawers();
   activeDrawer = name;
   document.getElementById("backdrop")!.classList.add("open");
@@ -780,8 +835,8 @@ function renderAll() {
   document.getElementById("sideProtectedCount")!.textContent = String(totalProtected);
   document.getElementById("sideDocCount")!.textContent = String(documents.length);
   document.getElementById("headerShieldText")!.textContent = totalProtected
-    ? `100% Navegador · ${totalProtected} protegidos · 0 fugas`
-    : "100% Navegador · 0 fugas";
+    ? `${totalProtected} protegidos · 0 fugas`
+    : "0 fugas · Local";
 
   // Sidebar file list
   const sfl = document.getElementById("sideFileList")!;
@@ -962,6 +1017,188 @@ function renderActiveDrawer() {
   else if (activeDrawer === "bridge") renderBridgeDrawer();
   else if (activeDrawer === "audit") renderAuditDrawer();
   else if (activeDrawer === "settings") renderSettingsDrawer();
+  else if (activeDrawer === "how") renderHowDrawer();
+  else if (activeDrawer === "legal") renderLegalDrawer();
+}
+
+function renderHowDrawer() {
+  const el = document.getElementById("drawerHowBody")!;
+  el.innerHTML = `
+    <div class="banner-ok">
+      <strong>Arquitectura Zero-Knowledge de Veil by Mikel Media:</strong> Todo el escaneo de Excel, Word, PDF, OCR y seudonimización ocurre <strong>dentro de la memoria RAM de tu navegador</strong>. Tus archivos originales jamás se suben a los servidores de Mikel Media ni a los de la IA.
+    </div>
+
+    <div class="flow-wrap">
+      <svg class="flow-svg" viewBox="0 0 880 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de flujo de privacidad local de Veil by Mikel Media">
+        <defs>
+          <marker id="arrAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue-ink)" />
+          </marker>
+        </defs>
+
+        <!-- ZONE 1: LOCAL DEVICE -->
+        <rect x="14" y="14" width="852" height="236" rx="18" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.5" />
+        <text x="34" y="42" fill="var(--accent-ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">ZONA 100% LOCAL — TU COMPUTADORA O MÓVIL (NADA SALE SIN PROTECCIÓN)</text>
+
+        <!-- Step 1 -->
+        <rect x="34" y="60" width="184" height="106" rx="12" fill="var(--surface-solid)" stroke="var(--border-strong)" />
+        <text x="48" y="84" fill="var(--accent)" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">PASO 1 · INGESTA LOCAL</text>
+        <text x="48" y="106" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Tus Archivos</text>
+        <text x="48" y="125" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Excel, Word, PDF, Fotos</text>
+        <text x="48" y="141" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">QuickBooks / OFX / CSV</text>
+
+        <line x1="218" y1="113" x2="246" y2="113" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAccent)" />
+
+        <!-- Step 2 -->
+        <rect x="250" y="60" width="190" height="106" rx="12" fill="var(--surface-solid)" stroke="var(--border-strong)" />
+        <text x="264" y="84" fill="var(--accent)" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">PASO 2 · OCR + HIGIENE</text>
+        <text x="264" y="106" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Lectura y Metadatos</text>
+        <text x="264" y="125" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">OCR offline (Tesseract)</text>
+        <text x="264" y="141" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Limpia autor (Regla 4.4 PR)</text>
+
+        <line x1="440" y1="113" x2="468" y2="113" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAccent)" />
+
+        <!-- Step 3 -->
+        <rect x="472" y="60" width="186" height="106" rx="12" fill="var(--surface-solid)" stroke="var(--border-strong)" />
+        <text x="486" y="84" fill="var(--accent)" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">PASO 3 · MOTOR VEIL</text>
+        <text x="486" y="106" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Seudonimización</text>
+        <text x="486" y="125" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Nombres, SSN, EIN, MRN</text>
+        <text x="486" y="141" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Bóveda cifrada en RAM</text>
+
+        <line x1="658" y1="113" x2="686" y2="113" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAccent)" />
+
+        <!-- Step 4 -->
+        <rect x="690" y="60" width="156" height="106" rx="12" fill="var(--surface-solid)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="704" y="84" fill="var(--accent)" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">PASO 4 · GUARD</text>
+        <text x="704" y="106" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Fail-Closed</text>
+        <text x="704" y="125" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Escáner independiente</text>
+        <text x="704" y="141" fill="var(--accent-ink)" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">Verifica 0 fugas ✓</text>
+
+        <!-- Example strip inside local zone -->
+        <rect x="34" y="182" width="812" height="50" rx="10" fill="var(--surface-solid)" stroke="var(--border)" />
+        <text x="50" y="203" fill="var(--muted)" font-size="11" font-weight="600" font-family="-apple-system,sans-serif">EJEMPLO DE TRANSFORMACIÓN LOCAL (MONTOS EN $ Y CITAS LEGALES QUEDAN INTACTOS):</text>
+        <text x="50" y="222" fill="var(--ink)" font-size="12" font-family="ui-monospace,monospace">María González · 584-22-9183 · $65,400  →  First_Ab12 Last_Ab12 · SSN_ab12 · $65,400</text>
+
+        <!-- PRIVACY BOUNDARY -->
+        <line x1="20" y1="274" x2="860" y2="274" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 6" />
+        <rect x="240" y="260" width="400" height="28" rx="14" fill="var(--surface-solid)" stroke="var(--accent)" />
+        <text x="440" y="278" text-anchor="middle" fill="var(--accent-ink)" font-size="11.5" font-weight="700" font-family="-apple-system,sans-serif">FRONTERA DE PRIVACIDAD · SALEN SOLO SEUDÓNIMOS</text>
+
+        <!-- Arrow Down to External AI -->
+        <line x1="768" y1="166" x2="768" y2="306" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrAccent)" />
+        <text x="756" y="297" text-anchor="end" fill="var(--accent-ink)" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">Solo códigos + montos</text>
+
+        <!-- ZONE 2: AI / EXTERNAL -->
+        <rect x="460" y="312" width="406" height="112" rx="16" fill="var(--blue-soft)" stroke="var(--blue-border)" stroke-width="1.5" />
+        <text x="480" y="338" fill="var(--blue-ink)" font-size="12" font-weight="700" font-family="-apple-system,sans-serif">PASO 5 · TU IA ELEGIDA (NUNCA VE DATOS REALES)</text>
+        <text x="480" y="362" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Claude · OpenAI · Gemini · OmniRoute · Ollama</text>
+        <text x="480" y="382" fill="var(--ink-2)" font-size="11.5" font-family="-apple-system,sans-serif">Servidor de Compañía · Puente Thomson Reuters CoCounsel</text>
+        <text x="480" y="404" fill="var(--muted)" font-size="11" font-family="-apple-system,sans-serif">Analiza números, leyes y patrones usando solo seudónimos.</text>
+
+        <!-- Arrow Left back to Local Rehydration -->
+        <line x1="460" y1="368" x2="404" y2="368" stroke="var(--blue-ink)" stroke-width="2" marker-end="url(#arrBlue)" />
+        <text x="432" y="358" text-anchor="middle" fill="var(--blue-ink)" font-size="10" font-weight="600" font-family="-apple-system,sans-serif">Respuesta</text>
+
+        <!-- ZONE 3: LOCAL REHYDRATION & AUDIT -->
+        <rect x="14" y="312" width="386" height="210" rx="16" fill="var(--surface-solid)" stroke="var(--accent)" stroke-width="1.5" />
+        <text x="34" y="338" fill="var(--accent-ink)" font-size="12" font-weight="700" font-family="-apple-system,sans-serif">PASO 6 · REGRESO 100% LOCAL EN TU PANTALLA</text>
+        <rect x="34" y="352" width="346" height="68" rx="10" fill="var(--accent-soft)" stroke="var(--accent-border)" />
+        <text x="48" y="375" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Rehidratación Automática (+ Modo Zoom)</text>
+        <text x="48" y="395" fill="var(--accent-ink)" font-size="11.5" font-family="-apple-system,sans-serif">Restaura nombres y casos reales solo en tu pantalla.</text>
+        <text x="48" y="410" fill="var(--accent-ink)" font-size="11" font-family="-apple-system,sans-serif">Exportable en 1 clic a Word (.docx) o copia limpia.</text>
+
+        <rect x="34" y="434" width="346" height="70" rx="10" fill="var(--code-surface)" stroke="var(--border)" />
+        <text x="48" y="457" fill="var(--ink)" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Certificado de Auditoría Zero-PII</text>
+        <text x="48" y="476" fill="var(--muted)" font-size="11.5" font-family="-apple-system,sans-serif">HTML imprimible a PDF + JSON con hash SHA-256,</text>
+        <text x="48" y="492" fill="var(--muted)" font-size="11.5" font-family="-apple-system,sans-serif">conteos por categoría y prueba Guard: 0 fugas.</text>
+
+        <!-- Footer Attribution -->
+        <rect x="460" y="444" width="406" height="78" rx="14" fill="var(--surface-solid)" stroke="var(--border)" />
+        <text x="480" y="470" fill="var(--ink)" font-size="12.5" font-weight="700" font-family="-apple-system,sans-serif">Veil by Mikel Media · veil.mikel.media</text>
+        <text x="480" y="490" fill="var(--muted)" font-size="11.5" font-family="-apple-system,sans-serif">Alineado con Reglas de Conducta Profesional PR (1.6, 1.19, 4.4),</text>
+        <text x="480" y="506" fill="var(--muted)" font-size="11.5" font-family="-apple-system,sans-serif">IRS Pub 4557, IRC § 7216, HIPAA Safe Harbor, FINRA y SOC 2.</text>
+      </svg>
+    </div>
+
+    <div class="flow-legend">
+      <div class="legal-sec">
+        <h3>Lo que NUNCA sale de tu dispositivo</h3>
+        <ul>
+          <li>Tus archivos originales (Excel, Word, PDF, escaneos, fotos).</li>
+          <li>Nombres reales, SSN/ITIN/EIN, cuentas bancarias, direcciones, expedientes judiciales, escrituras y récords médicos (MRN).</li>
+          <li>Metadatos ocultos de autor o empresa de tus documentos.</li>
+          <li>La bóveda de correspondencia (solo vive en tu memoria RAM y desaparece al cerrar o iniciar un nuevo chat).</li>
+        </ul>
+      </div>
+      <div class="legal-sec">
+        <h3>Lo que SÍ ve la IA para poder analizar</h3>
+        <ul>
+          <li>Seudónimos consistentes (<code>First_Ab12</code>, <code>SSN_ab12</code>, <code>CASE_ab12</code>) para relacionar filas y personas.</li>
+          <li>Montos monetarios (<code>$65,400.00</code>), balances y años fiscales intactos para que cuadre números exactos.</li>
+          <li>Citas legales (<code>Regla 1.19</code>, <code>31 L.P.R.A.</code>) y códigos médicos (<code>ICD-10</code> / <code>CPT</code>).</li>
+          <li>Si usas <strong>Ollama</strong> o <strong>Modo Prueba Local</strong>, ni siquiera esos seudónimos salen de tu computadora.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-accent press" id="btnHowToTutorial">Ver tutorial interactivo (3 pasos)</button>
+      <button class="btn-ghost press" id="btnHowToLegal">Leer Términos y Política de Privacidad</button>
+    </div>`;
+
+  document.getElementById("btnHowToTutorial")!.onclick = () => {
+    closeDrawers();
+    openOnboarding();
+  };
+  document.getElementById("btnHowToLegal")!.onclick = () => openDrawer("legal");
+}
+
+function renderLegalDrawer() {
+  const el = document.getElementById("drawerLegalBody")!;
+  el.innerHTML = `
+    <div class="banner-info">
+      <strong>Veil by Mikel Media (veil.mikel.media)</strong> · Última actualización: 2026.<br>
+      Al utilizar esta aplicación aceptas los siguientes Términos de Uso y Política de Privacidad.
+    </div>
+
+    <div class="legal-sec">
+      <h3>1. Política de Privacidad — Arquitectura Zero-Knowledge</h3>
+      <ul>
+        <li><strong>Procesamiento 100% en tu dispositivo:</strong> Todo archivo que cargues (Excel, Word, PDF, imágenes, CSV, QuickBooks) es leído, sometido a OCR y seudonimizado exclusivamente en la memoria RAM de tu navegador. <strong>Mikel Media nunca recibe, almacena ni tiene acceso a tus archivos originales ni a los datos de tus clientes.</strong></li>
+        <li><strong>Almacenamiento local opcional:</strong> Tus preferencias (tema Light/Dark/Auto, tutorial visto) y cualquier API key o URL de servidor que decidas guardar se almacenan únicamente en el <code>localStorage</code> de tu propio navegador. Puedes borrarlo por completo en cualquier momento con el botón de abajo.</li>
+        <li><strong>Relay CORS sin estado (<code>/api/llm</code>):</strong> Cuando conectas ciertos proveedores en la nube (como OpenAI o un servidor corporativo sin cabeceras CORS), el navegador puede utilizar un puente técnico sin estado alojado en Vercel que reenvía <em>exclusivamente el texto ya seudonimizado y verificado por Guard</em> hacia el proveedor que tú elegiste. Dicho puente no guarda registros (<em>zero-logging</em>), no almacena llaves y no retiene contenido.</li>
+        <li><strong>Certificado de Auditoría Zero-PII:</strong> Los reportes HTML y JSON generados por Veil contienen únicamente hashes criptográficos SHA-256 y conteos agregados por categoría — nunca datos reales.</li>
+      </ul>
+    </div>
+
+    <div class="legal-sec">
+      <h3>2. Términos y Condiciones de Uso</h3>
+      <ul>
+        <li><strong>Herramienta técnica de apoyo ("Tal cual" / As-Is):</strong> Veil by Mikel Media se provee como una capa técnica de defensa en profundidad para reducir el riesgo de exposición de datos sensibles. Ningún algoritmo automático garantiza detección del 100% en texto libre no estructurado; por ello Veil te ofrece la vista <strong>"Qué ve la IA"</strong> y el botón <strong>"Ocultar nombre/selección"</strong> para verificación previa.</li>
+        <li><strong>Responsabilidad profesional indelegable:</strong> Esta aplicación <strong>no constituye asesoramiento legal, notarial, contable, contributivo ni médico</strong>. Todo profesional es exclusivamente responsable de revisar, validar y aprobar tanto el contenido redactado como cualquier salida generada por inteligencia artificial antes de entregarla a clientes, agencias o tribunales (incluyendo la <strong>Regla 1.19 Com. [7] y Regla 3.3 de las Reglas de Conducta Profesional de Puerto Rico</strong>, <strong>IRS Pub 4557 / IRC § 7216</strong> y <strong>FINRA</strong>).</li>
+        <li><strong>Cumplimiento HIPAA y proveedores externos:</strong> Cuando trabajes con información protegida de salud (PHI) bajo HIPAA u otras normativas estrictas, debes asegurarte además de contar con los acuerdos correspondientes (ej. BAA / Zero Data Retention) con tu proveedor de IA externo o utilizar un modelo 100% local (como Ollama).</li>
+        <li><strong>Limitación de responsabilidad:</strong> En la máxima medida permitida por ley, Mikel Media no será responsable por daños indirectos, incidentales o consecuentes derivados del uso indebido de la herramienta, configuraciones de proveedores de terceros o falta de revisión profesional.</li>
+        <li><strong>Propiedad intelectual y licencia:</strong> La marca, diseño e interfaz de <strong>Veil by Mikel Media</strong> pertenecen a Mikel Media. El motor base abierto de seudonimización mantiene su atribución bajo licencia <strong>Apache-2.0</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="legal-sec">
+      <h3>3. Control Total sobre tus Datos Locales</h3>
+      <p>Si compartes computadora o deseas limpiar cualquier API key y preferencia guardada en este navegador:</p>
+      <button class="btn-ghost press" style="color:var(--danger);border-color:rgba(220,38,38,0.35);margin-top:4px" id="btnWipeLocalData">Borrar todos los datos y llaves de este navegador</button>
+    </div>`;
+
+  document.getElementById("btnWipeLocalData")!.onclick = () => {
+    localStorage.clear();
+    providers = getProvidersSnapshot();
+    selectedProviderId = "demo";
+    resetSession();
+    closeDrawers();
+    showToast("Todos los datos locales y llaves fueron borrados de este navegador");
+  };
 }
 
 function renderShieldDrawer() {
@@ -1387,7 +1624,13 @@ function mount() {
   };
   document.getElementById("btnCollapseSide")!.onclick = toggleSide;
   document.getElementById("openSideBtn")!.onclick = toggleSide;
-  document.getElementById("btnNewChat")!.onclick = resetSession;
+  document.getElementById("mobileMenuBtn")!.onclick = openMobileSidebar;
+  document.getElementById("btnCloseMobileSide")!.onclick = closeMobileSidebar;
+  document.getElementById("sideBackdrop")!.onclick = closeMobileSidebar;
+  document.getElementById("btnNewChat")!.onclick = () => {
+    closeMobileSidebar();
+    resetSession();
+  };
   document.getElementById("backdrop")!.onclick = closeDrawers;
   document.querySelectorAll<HTMLElement>("[data-open-drawer]").forEach((b) => {
     b.onclick = () => openDrawer(b.dataset.openDrawer!);
@@ -1475,6 +1718,7 @@ function mount() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeMobileSidebar();
       closeDrawers();
       closeOnboarding();
     }

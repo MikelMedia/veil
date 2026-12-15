@@ -151,9 +151,9 @@ export class AuditLog {
   .pass { color: #047857; font-weight: 700; }
   .foot { margin-top: 28px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
 </style></head><body>
-  <h1>Certificado de Auditoría de Privacidad Local (Veil Shield)</h1>
-  <div class="sub">Session ID: <code>${esc(data.session_id)}</code> · Exportado: ${esc(data.exported_utc)}</div>
-  <div class="banner"><strong>Procesamiento 100% Local en el Navegador Verificado (Zero-PII Audit):</strong> Ningún archivo original fue subido a ningún servidor. Este certificado registra únicamente hashes SHA-256 y conteos de categorías protegidas — jamás almacena datos personales reales.</div>
+  <h1>Certificado de Auditoría de Privacidad Local — Veil by Mikel Media</h1>
+  <div class="sub">Session ID: <code>${esc(data.session_id)}</code> · Exportado: ${esc(data.exported_utc)} · veil.mikel.media</div>
+  <div class="banner"><strong>Procesamiento 100% Local en el Navegador Verificado (Zero-PII Audit):</strong> Ningún archivo original fue subido a servidores de Mikel Media ni a terceros. Este certificado registra únicamente hashes SHA-256 y conteos de categorías protegidas — jamás almacena datos personales reales.</div>
   <div class="grid">
     <div class="card"><div class="k">Perfil Activo</div><div class="v">${esc(data.profile_id.toUpperCase())}</div></div>
     <div class="card"><div class="k">Documentos Protegidos</div><div class="v">${data.documents_processed}</div></div>
@@ -166,7 +166,7 @@ export class AuditLog {
   <table><thead><tr><th>Archivo & SHA-256</th><th>Tipo</th><th>Categorías</th><th>Metadatos Eliminados</th><th>Guard</th></tr></thead><tbody>${docRows}</tbody></table>
   <h2>Consultas Salientes a IA</h2>
   <table><thead><tr><th>UTC</th><th>Proveedor / Modelo</th><th>Seudónimos Enviados</th><th>Rehidratados</th><th>Guard</th></tr></thead><tbody>${callRows}</tbody></table>
-  <div class="foot">Generado 100% localmente por Veil Local Privacy Shield (veil.mikel.media). Evidencia técnica de diligencia (Reglas de Conducta Profesional PR ER-2025-02 Reglas 1.6/1.19/4.4, IRS Pub 4557, IRC § 7216, HIPAA Safe Harbor, SOC 2 / ISO 27001).</div>
+  <div class="foot">© 2026 Mikel Media — Generado 100% localmente por Veil by Mikel Media (veil.mikel.media). Evidencia técnica de diligencia (Reglas de Conducta Profesional PR ER-2025-02 Reglas 1.6/1.19/4.4, IRS Pub 4557, IRC § 7216, HIPAA Safe Harbor, SOC 2 / ISO 27001).</div>
 </body></html>`;
   }
 }
