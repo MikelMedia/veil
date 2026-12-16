@@ -1,0 +1,32 @@
+===================================================================
+  VEIL BY MIKEL MEDIA — ESCUDO DE PRIVACIDAD IA (CHROME/EDGE/BRAVE)
+  Funciona en Mac, Windows y Linux · 100% Local · 0 API Keys
+===================================================================
+
+INSTALACIÓN EN 30 SEGUNDOS:
+
+1. COPIA LA CARPETA A TU COMPUTADORA
+   Copia la carpeta "Veil-Extension" desde este USB a tu carpeta
+   Documentos (para que siga funcionando cuando saques el USB).
+
+2. ABRE LAS EXTENSIONES DE TU NAVEGADOR
+   - Chrome : chrome://extensions
+   - Edge   : edge://extensions
+   - Brave  : brave://extensions
+
+3. ACTIVA Y CARGA
+   - Activa "Modo desarrollador" (Developer mode).
+   - Clic en "Cargar descomprimida" (Load unpacked).
+   - Selecciona la carpeta "Veil-Extension".
+
+4. LISTO PARA USAR
+   Abre chatgpt.com, claude.ai, gemini.google.com o Thomson Reuters
+   CoCounsel. Verás el escudo de Veil by Mikel Media abajo a la
+   derecha y el ícono en tu barra para abrir el Panel Lateral.
+
+   * También puedes abrir "1-INSTALACION-LEEME.html" con doble clic
+     para ver la guía visual completa.
+
+Versión web (sin instalar nada): https://veil.mikel.media
+Mikel Media: https://mikel.media
+===================================================================

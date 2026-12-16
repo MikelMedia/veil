@@ -1,4 +1,21 @@
-# veil
+# Veil by Mikel Media — Escudo de Privacidad 100% Local para IA
+
+> **Live Web App:** [https://veil.mikel.media](https://veil.mikel.media)  
+> **Extensión Chrome / Edge / Brave (Descarga directa):** [Veil-by-Mikel-Media-Extension.zip](https://veil.mikel.media/downloads/Veil-by-Mikel-Media-Extension.zip)
+
+Edición profesional de **Mikel Media** (Puerto Rico & USA) basada en el motor open-source `veil` (Apache-2.0), diseñada para **Abogados/Notarios (Reglas de Conducta Profesional PR ER-2025-02: Reglas 1.6, 1.19, 4.4)**, **CPAs (IRS Pub 4557, IRC § 7216, Hacienda PR / SURI, FINRA)**, **Médicos (HIPAA Safe Harbor)** y equipos corporativos (**SOC 2 / ISO 27001**).
+
+### Arquitectura de este repositorio
+
+| Carpeta | Qué incluye | Uso principal |
+| :--- | :--- | :--- |
+| **`web/`** | Aplicación web 100% client-side desplegada en **https://veil.mikel.media** (Excel, Word + limpieza metadatos, PDF + OCR local, QuickBooks, Certificado Zero-PII, Light/Dark/Auto, OmniRoute/Ollama/Cloud/CoCounsel) | Usar directo desde cualquier navegador o teléfono sin instalar nada |
+| **`extension/`** | Extensión **Manifest V3** para **Chrome, Edge y Brave** con Side Panel + auto-protección y restauración en vivo | Usar tu **suscripción actual** de ChatGPT, Claude, Gemini, Thomson Reuters CoCounsel, Copilot o Perplexity con 0 API keys |
+| **`prototype/`** | Motor Python + App local FastAPI (`veil app`, `veil shield`) con OCR offline (`rapidocr-onnxruntime`) y proxy para agentes | Uso 100% offline en terminal o servidor local |
+
+---
+
+# veil (Upstream Engine Documentation)
 
 [![PyPI](https://img.shields.io/pypi/v/veil-proxy)](https://pypi.org/project/veil-proxy/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)

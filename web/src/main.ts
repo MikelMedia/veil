@@ -64,6 +64,7 @@ const I18N = {
     navBridge: "Puente CoCounsel",
     navAudit: "Auditoría",
     navHow: "Cómo funciona",
+    navExt: "Extensión Chrome",
     navSettings: "Conectar IA",
     navLegal: "Privacidad y Términos",
     sideFiles: "Archivos",
@@ -84,6 +85,7 @@ const I18N = {
     navBridge: "CoCounsel Bridge",
     navAudit: "Audit",
     navHow: "How it works",
+    navExt: "Chrome Extension",
     navSettings: "Connect AI",
     navLegal: "Privacy & Terms",
     sideFiles: "Files",
@@ -298,6 +300,13 @@ function buildShellHtml(): string {
             <span data-i18n="navHow">Cómo funciona</span>
           </span>
         </button>
+        <button class="side-btn press" data-open-drawer="extension">
+          <span class="side-btn-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="navExt">Extensión Chrome</span>
+          </span>
+          <span class="side-pill ok">ZIP</span>
+        </button>
         <button class="side-btn press" data-open-drawer="settings">
           <span class="side-btn-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -438,11 +447,11 @@ function buildShellHtml(): string {
       <div class="composer-foot">
         <span><strong>Mikel Media</strong></span>
         <span>·</span>
+        <button class="footer-link" data-open-drawer="extension">Extensión Chrome/Edge</button>
+        <span>·</span>
         <button class="footer-link" data-open-drawer="how">Cómo funciona</button>
         <span>·</span>
         <button class="footer-link" data-open-drawer="legal">Privacidad y Términos</button>
-        <span>·</span>
-        <button class="footer-link" data-open-drawer="legal" title="Todo contenido de IA debe ser revisado por un profesional (Regla 1.19 PR)">Revisión profesional</button>
       </div>
     </div>
 
@@ -489,6 +498,11 @@ function buildShellHtml(): string {
 <section class="drawer wide" id="drawer-how" aria-label="Cómo funciona">
   <div class="drawer-head"><h2>Cómo funciona Veil</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
   <div class="drawer-body" id="drawerHowBody"></div>
+</section>
+
+<section class="drawer" id="drawer-extension" aria-label="Extensión Chrome y Edge">
+  <div class="drawer-head"><h2>Extensión Chrome / Edge / Brave</h2><button class="icon-btn press" data-close-drawer aria-label="Cerrar">${CLOSE_SVG}</button></div>
+  <div class="drawer-body" id="drawerExtensionBody"></div>
 </section>
 
 <section class="drawer" id="drawer-legal" aria-label="Privacidad y Términos">
@@ -1044,7 +1058,49 @@ function renderActiveDrawer() {
   else if (activeDrawer === "audit") renderAuditDrawer();
   else if (activeDrawer === "settings") renderSettingsDrawer();
   else if (activeDrawer === "how") renderHowDrawer();
+  else if (activeDrawer === "extension") renderExtensionDrawer();
   else if (activeDrawer === "legal") renderLegalDrawer();
+}
+
+function renderExtensionDrawer() {
+  const el = document.getElementById("drawerExtensionBody")!;
+  const sites = ["ChatGPT", "Claude", "Gemini", "Thomson Reuters CoCounsel", "Copilot", "Perplexity"];
+  el.innerHTML = `
+    <div class="banner-ok">
+      <strong>Usa tu suscripción actual sin API keys.</strong> Auto-protege tus mensajes y archivos en el navegador y restaura los nombres reales solo en tu pantalla.
+    </div>
+
+    <div class="prof-card" style="gap:10px;border-color:var(--accent-border)">
+      <strong>Veil by Mikel Media — Extensión v1.0 (Manifest V3)</strong>
+      <span>Incluye la extensión lista para cargar y la guía visual de instalación para Mac, Windows y Linux.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn-accent press" href="/downloads/Veil-by-Mikel-Media-Extension.zip" download="Veil-by-Mikel-Media-Extension.zip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Descargar Extensión (.zip · 1.1 MB)</span>
+        </a>
+      </div>
+    </div>
+
+    <div>
+      <div class="side-label" style="padding:0;margin-bottom:7px">Compatible con</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${sites.map((s) => `<span class="side-pill ok">${esc(s)}</span>`).join("")}
+      </div>
+    </div>
+
+    <div class="prof-card" style="gap:7px">
+      <strong>Instalación en 30 segundos</strong>
+      <span><strong>1.</strong> Descomprime el ZIP en una carpeta fija (ej. <em>Documentos</em>).</span>
+      <span><strong>2.</strong> Abre <code>chrome://extensions</code> (o <code>edge://extensions</code> / <code>brave://extensions</code>) y activa <strong>Modo desarrollador</strong>.</span>
+      <span><strong>3.</strong> Clic en <strong>Cargar descomprimida</strong> y selecciona la carpeta <code>Veil-Extension</code>.</span>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-ghost press" id="btnExtHow">Ver cómo funciona (0 fugas)</button>
+      <a class="btn-ghost press" href="https://github.com/MikelMedia/veil" target="_blank" rel="noopener">Código fuente en GitHub</a>
+    </div>`;
+
+  document.getElementById("btnExtHow")!.onclick = () => openDrawer("how");
 }
 
 function renderHowDrawer() {
@@ -1487,9 +1543,14 @@ function renderSettingsDrawer() {
   } else {
     bodyHtml = `
       <div class="prof-card" style="gap:8px">
-        <strong>Thomson Reuters CoCounsel · Westlaw · ChatGPT / Claude Web</strong>
-        <span>Usa tu suscripción actual copiando los datos protegidos y restaurando los nombres localmente.</span>
-        <div><button class="btn-accent press" id="btnGoBridge">Abrir Puente →</button></div>
+        <strong>Extensión Chrome / Edge / Brave (Automática)</strong>
+        <span>Usa tu suscripción de ChatGPT, Claude, Gemini o CoCounsel directamente en tu pestaña sin API key.</span>
+        <div><button class="btn-accent press" id="btnGoExtension">Descargar Extensión (.zip)</button></div>
+      </div>
+      <div class="prof-card" style="gap:8px">
+        <strong>Puente Manual (Sin instalar nada)</strong>
+        <span>Copia datos protegidos hacia CoCounsel, ChatGPT o Claude web y restaura los nombres aquí.</span>
+        <div><button class="btn-ghost press" id="btnGoBridge">Abrir Puente →</button></div>
       </div>`;
   }
 
@@ -1563,6 +1624,8 @@ function renderSettingsDrawer() {
 
   const goBridge = document.getElementById("btnGoBridge");
   if (goBridge) goBridge.onclick = () => openDrawer("bridge");
+  const goExt = document.getElementById("btnGoExtension");
+  if (goExt) goExt.onclick = () => openDrawer("extension");
 }
 
 // -- Boot & Event Wiring -----------------------------------------------------

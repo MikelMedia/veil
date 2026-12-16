@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "vitest run",
-    "zip": "npm run build && cd dist && zip -r ../veil-mikel-media-extension.zip ."
+    "zip": "npm run build && node package-release.mjs"
   },
   "dependencies": {
     "jszip": "^3.10.1",
