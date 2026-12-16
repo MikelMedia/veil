@@ -3,11 +3,19 @@ import { VeilEngine } from "../../web/src/core/engine";
 import { detectSiteAdapter } from "../src/adapters";
 
 describe("Veil by Mikel Media — Chrome Extension", () => {
-  it("detects ChatGPT, Claude, Gemini, Thomson Reuters CoCounsel, Copilot, and Perplexity", () => {
+  it("detects ChatGPT, Claude, Gemini, Westlaw, Thomson Reuters CoCounsel, Lexis, Harvey, Microjuris, Copilot, and Perplexity", () => {
     expect(detectSiteAdapter("chatgpt.com").id).toBe("chatgpt");
     expect(detectSiteAdapter("claude.ai").id).toBe("claude");
     expect(detectSiteAdapter("gemini.google.com").id).toBe("gemini");
+    expect(detectSiteAdapter("1.next.westlaw.com").id).toBe("westlaw");
+    expect(detectSiteAdapter("next.westlaw.com").id).toBe("westlaw");
+    expect(detectSiteAdapter("us.practicallaw.com").id).toBe("westlaw");
     expect(detectSiteAdapter("cocounsel.thomsonreuters.com").id).toBe("thomson");
+    expect(detectSiteAdapter("accounting.cocounsel.thomsonreuters.com").id).toBe("thomson");
+    expect(detectSiteAdapter("app.casetext.com").id).toBe("thomson");
+    expect(detectSiteAdapter("plus.lexis.com").id).toBe("legal_ai");
+    expect(detectSiteAdapter("app.harvey.ai").id).toBe("legal_ai");
+    expect(detectSiteAdapter("pr.microjuris.com").id).toBe("legal_ai");
     expect(detectSiteAdapter("copilot.microsoft.com").id).toBe("copilot");
     expect(detectSiteAdapter("www.perplexity.ai").id).toBe("perplexity");
   });

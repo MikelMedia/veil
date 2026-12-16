@@ -1064,14 +1064,14 @@ function renderActiveDrawer() {
 
 function renderExtensionDrawer() {
   const el = document.getElementById("drawerExtensionBody")!;
-  const sites = ["ChatGPT", "Claude", "Gemini", "Thomson Reuters CoCounsel", "Copilot", "Perplexity"];
+  const sites = ["ChatGPT", "Claude", "Gemini", "Westlaw", "CoCounsel", "Lexis+ AI", "Harvey", "Microjuris", "Copilot", "Perplexity", "Cualquier sitio (1 clic)"];
   el.innerHTML = `
     <div class="banner-ok">
       <strong>Usa tu suscripción actual sin API keys.</strong> Auto-protege tus mensajes y archivos en el navegador y restaura los nombres reales solo en tu pantalla.
     </div>
 
     <div class="prof-card" style="gap:10px;border-color:var(--accent-border)">
-      <strong>Veil by Mikel Media — Extensión v1.0 (Manifest V3)</strong>
+      <strong>Veil by Mikel Media — Extensión v1.1 (Manifest V3)</strong>
       <span>Incluye la extensión lista para cargar y la guía visual de instalación para Mac, Windows y Linux.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn-accent press" href="/downloads/Veil-by-Mikel-Media-Extension.zip" download="Veil-by-Mikel-Media-Extension.zip">

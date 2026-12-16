@@ -13,8 +13,10 @@ let sessionId = makeId();
 let engine = new VeilEngine(settings.profileId);
 let audit = new AuditLog(sessionId, engine.profile.id, engine.profile.frameworks);
 let documents: ProcessedDocument[] = [];
-let activeSiteName = "Abre ChatGPT, Claude o CoCounsel";
+let activeSiteName = "Abre tu IA o portal";
 let activeSiteConnected = false;
+let activeTabOrigin = "";
+let activeTabIdCached: number | null = null;
 let expandedDocIdx: number | null = null;
 let uploadStatus = "";
 
@@ -61,15 +63,55 @@ async function sendToActiveTab(msg: ExtensionMessage): Promise<Record<string, un
 }
 
 async function pingActiveSite() {
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tab = tabs[0];
+  activeTabIdCached = tab?.id ?? null;
+  activeTabOrigin = "";
+  if (tab?.url && /^https?:\/\//i.test(tab.url)) {
+    try {
+      const u = new URL(tab.url);
+      activeTabOrigin = `${u.protocol}//${u.host}/*`;
+    } catch {
+      activeTabOrigin = "";
+    }
+  }
+
   const res = await sendToActiveTab({ type: "VEIL_PING_SITE" });
   if (res?.ok && typeof res.site === "string") {
     activeSiteName = res.site;
     activeSiteConnected = true;
   } else {
-    activeSiteName = "Sin pestaña IA activa";
+    activeSiteName = activeTabOrigin ? new URL(tab!.url!).hostname.replace(/^www\./i, "") : "Sin pestaña activa";
     activeSiteConnected = false;
   }
   render();
+}
+
+async function activateOnCurrentTab() {
+  if (activeTabIdCached === null || !activeTabOrigin) {
+    showToast("Abre primero una página web (https://...)");
+    return;
+  }
+  try {
+    const granted = await chrome.permissions.request({ origins: [activeTabOrigin] });
+    if (!granted) {
+      showToast("Permiso cancelado");
+      return;
+    }
+    await chrome.scripting.executeScript({
+      target: { tabId: activeTabIdCached },
+      files: ["content.js"],
+    });
+    await new Promise((r) => setTimeout(r, 250));
+    await pingActiveSite();
+    if (activeSiteConnected) {
+      showToast(`Veil activado en ${activeSiteName}`);
+    } else {
+      showToast("Recarga la pestaña una vez para completar la conexión");
+    }
+  } catch (err) {
+    showToast(`No se pudo activar aquí: ${String(err)}`);
+  }
 }
 
 async function pushSettings(patch: Partial<ExtensionSettings>) {
@@ -183,6 +225,17 @@ function render() {
           <span>${esc(activeSiteName)}</span>
         </div>
       </header>
+
+      ${
+        !activeSiteConnected && activeTabOrigin
+          ? `<section class="card" style="border-color:var(--accent-border)">
+              <div style="font-size:12px;color:var(--ink-2)">
+                <strong>${esc(activeSiteName)}</strong> aún no está conectado. Actívalo en 1 clic:
+              </div>
+              <button class="btn-grad press" id="btnActivateSite">Activar Veil en esta página</button>
+            </section>`
+          : ""
+      }
 
       <section class="card">
         <div class="sec-label">
@@ -298,6 +351,9 @@ function render() {
   `;
 
   // Wire events
+  const actBtn = document.getElementById("btnActivateSite");
+  if (actBtn) actBtn.onclick = activateOnCurrentTab;
+
   (document.getElementById("spProfile") as HTMLSelectElement).onchange = async (e) => {
     const pid = (e.target as HTMLSelectElement).value;
     engine.profile = getProfile(pid);

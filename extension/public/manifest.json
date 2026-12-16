@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Veil by Mikel Media — Escudo de Privacidad IA",
   "short_name": "Veil Shield",
-  "version": "1.0.0",
-  "description": "Usa tu suscripción de ChatGPT, Claude, Gemini o CoCounsel con 0 fugas. Protege Excel, Word, PDFs y mensajes 100% localmente en tu navegador.",
+  "version": "1.1.0",
+  "description": "Usa tu suscripción de ChatGPT, Claude, Gemini, Westlaw o CoCounsel con 0 fugas. Protege Excel, Word, PDFs y mensajes 100% localmente en tu navegador.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -29,16 +29,32 @@
   "permissions": [
     "sidePanel",
     "storage",
-    "activeTab"
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*",
+    "https://*.westlaw.com/*",
+    "https://*.westlawnext.com/*",
     "https://*.thomsonreuters.com/*",
+    "https://*.casetext.com/*",
+    "https://*.practicallaw.com/*",
+    "https://*.tr.com/*",
+    "https://*.lexis.com/*",
+    "https://*.lexisnexis.com/*",
+    "https://*.harvey.ai/*",
+    "https://*.vlex.com/*",
+    "https://*.microjuris.com/*",
     "https://copilot.microsoft.com/*",
     "https://www.perplexity.ai/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ],
   "content_scripts": [
     {
@@ -47,7 +63,17 @@
         "https://chat.openai.com/*",
         "https://claude.ai/*",
         "https://gemini.google.com/*",
+        "https://*.westlaw.com/*",
+        "https://*.westlawnext.com/*",
         "https://*.thomsonreuters.com/*",
+        "https://*.casetext.com/*",
+        "https://*.practicallaw.com/*",
+        "https://*.tr.com/*",
+        "https://*.lexis.com/*",
+        "https://*.lexisnexis.com/*",
+        "https://*.harvey.ai/*",
+        "https://*.vlex.com/*",
+        "https://*.microjuris.com/*",
         "https://copilot.microsoft.com/*",
         "https://www.perplexity.ai/*"
       ],
@@ -66,13 +92,9 @@
         "icons/*"
       ],
       "matches": [
-        "https://chatgpt.com/*",
-        "https://chat.openai.com/*",
-        "https://claude.ai/*",
-        "https://gemini.google.com/*",
-        "https://*.thomsonreuters.com/*",
-        "https://copilot.microsoft.com/*",
-        "https://www.perplexity.ai/*"
+        "https://*/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
       ]
     }
   ]

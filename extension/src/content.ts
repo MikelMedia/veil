@@ -454,6 +454,8 @@ chrome.runtime.onMessage.addListener((msg: ExtensionMessage, _sender, sendRespon
 // -- Boot --------------------------------------------------------------------
 
 function boot() {
+  if ((window as unknown as Record<string, unknown>).__VEIL_MM_BOOTED__) return;
+  (window as unknown as Record<string, unknown>).__VEIL_MM_BOOTED__ = true;
   ensureHostStyle();
   mountFloatingPill();
   wireAutoIntercept();

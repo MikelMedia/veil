@@ -1,5 +1,5 @@
 export interface SiteAdapter {
-  id: "chatgpt" | "claude" | "gemini" | "thomson" | "copilot" | "perplexity" | "generic";
+  id: "chatgpt" | "claude" | "gemini" | "westlaw" | "thomson" | "legal_ai" | "copilot" | "perplexity" | "generic";
   name: string;
   hostPatterns: RegExp[];
   composerSelectors: string[];
@@ -51,7 +51,7 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
       ".font-claude-response",
       ".font-claude-message",
       '[data-test-render-count] .standard-markdown',
-      '[data-is-streaming]',
+      "[data-is-streaming]",
       "main",
     ],
   },
@@ -73,11 +73,47 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
     responseSelectors: ["model-response", ".model-response-text", "message-content"],
   },
   {
+    id: "westlaw",
+    name: "Westlaw",
+    hostPatterns: [/(^|\.)westlaw\.com$/i, /(^|\.)westlawnext\.com$/i, /(^|\.)practicallaw\.com$/i],
+    composerSelectors: [
+      'textarea[placeholder*="Ask"]',
+      'textarea[placeholder*="question"]',
+      'textarea[placeholder*="CoCounsel"]',
+      'textarea[aria-label*="Ask"]',
+      'textarea[aria-label*="Search"]',
+      "#searchInputId",
+      'textarea[id*="search"]',
+      'div[contenteditable="true"][role="textbox"]',
+      'div[contenteditable="true"]',
+      "textarea",
+    ],
+    sendButtonSelectors: [
+      "#searchButton",
+      'button[id*="searchButton"]',
+      'button[type="submit"]',
+      'button[aria-label*="Submit"]',
+      'button[aria-label*="Send"]',
+      'button[aria-label*="Search"]',
+    ],
+    fileInputSelectors: ['input[type="file"]'],
+    responseSelectors: [
+      '[data-testid*="answer"]',
+      '[class*="answer"]',
+      '[class*="response"]',
+      '[role="main"]',
+      "main",
+      "body",
+    ],
+  },
+  {
     id: "thomson",
     name: "Thomson Reuters CoCounsel",
-    hostPatterns: [/(^|\.)thomsonreuters\.com$/i],
+    hostPatterns: [/(^|\.)thomsonreuters\.com$/i, /(^|\.)casetext\.com$/i, /(^|\.)tr\.com$/i],
     composerSelectors: [
-      'textarea[placeholder]',
+      'textarea[placeholder*="Ask"]',
+      'textarea[placeholder*="message"]',
+      "textarea[placeholder]",
       'div[contenteditable="true"][role="textbox"]',
       'div[contenteditable="true"]',
       "textarea",
@@ -88,7 +124,27 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
       'button[aria-label*="Submit"]',
     ],
     fileInputSelectors: ['input[type="file"]'],
-    responseSelectors: ['[role="main"]', "main", ".chat-messages"],
+    responseSelectors: ['[role="main"]', "main", ".chat-messages", "body"],
+  },
+  {
+    id: "legal_ai",
+    name: "Legal AI",
+    hostPatterns: [
+      /(^|\.)lexis\.com$/i,
+      /(^|\.)lexisnexis\.com$/i,
+      /(^|\.)harvey\.ai$/i,
+      /(^|\.)vlex\.com$/i,
+      /(^|\.)microjuris\.com$/i,
+    ],
+    composerSelectors: [
+      'textarea[placeholder]',
+      'div[contenteditable="true"][role="textbox"]',
+      'div[contenteditable="true"]',
+      "textarea",
+    ],
+    sendButtonSelectors: ['button[type="submit"]', 'button[aria-label*="Send"]', 'button[aria-label*="Submit"]'],
+    fileInputSelectors: ['input[type="file"]'],
+    responseSelectors: ['[role="main"]', "main", "body"],
   },
   {
     id: "copilot",
@@ -114,9 +170,10 @@ export function detectSiteAdapter(hostname: string): SiteAdapter {
   for (const a of SITE_ADAPTERS) {
     if (a.hostPatterns.some((re) => re.test(hostname))) return a;
   }
+  const cleanHost = hostname.replace(/^www\./i, "") || "Sitio Web";
   return {
     id: "generic",
-    name: "AI Web",
+    name: cleanHost.slice(0, 22),
     hostPatterns: [],
     composerSelectors: ['div[contenteditable="true"][role="textbox"]', 'div[contenteditable="true"]', "textarea"],
     sendButtonSelectors: ['button[type="submit"]', 'button[aria-label*="Send"]', 'button[aria-label*="Enviar"]'],
@@ -125,10 +182,37 @@ export function detectSiteAdapter(hostname: string): SiteAdapter {
   };
 }
 
+/**
+ * Traverses document AND open Shadow DOM roots (used by Westlaw Precision / CoCounsel / Copilot web components).
+ */
+function deepQueryAll<T extends Element>(root: Document | ShadowRoot | Element, selector: string, depth = 0): T[] {
+  const out: T[] = [];
+  if (depth > 4) return out;
+  try {
+    out.push(...Array.from(root.querySelectorAll<T>(selector)));
+  } catch {
+    return out;
+  }
+  const all = root.querySelectorAll("*");
+  for (const el of all) {
+    if ((el as HTMLElement).id === "veil-mikel-media-host") continue;
+    if (el.shadowRoot) {
+      out.push(...deepQueryAll<T>(el.shadowRoot, selector, depth + 1));
+    }
+  }
+  return out;
+}
+
+function isVisible(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+}
+
 export function findComposer(adapter: SiteAdapter, doc: Document = document): HTMLElement | null {
   for (const sel of adapter.composerSelectors) {
-    const el = doc.querySelector<HTMLElement>(sel);
-    if (el && el.offsetParent !== null) return el;
+    const candidates = deepQueryAll<HTMLElement>(doc, sel);
+    const vis = candidates.find((el) => isVisible(el));
+    if (vis) return vis;
   }
   for (const sel of adapter.composerSelectors) {
     const el = doc.querySelector<HTMLElement>(sel);
@@ -139,8 +223,9 @@ export function findComposer(adapter: SiteAdapter, doc: Document = document): HT
 
 export function findSendButton(adapter: SiteAdapter, doc: Document = document): HTMLElement | null {
   for (const sel of adapter.sendButtonSelectors) {
-    const el = doc.querySelector<HTMLElement>(sel);
-    if (el && el.offsetParent !== null) return el;
+    const candidates = deepQueryAll<HTMLElement>(doc, sel);
+    const vis = candidates.find((el) => isVisible(el));
+    if (vis) return vis;
   }
   return null;
 }
@@ -164,7 +249,7 @@ export function writeComposerText(el: HTMLElement, text: string): void {
     return;
   }
 
-  // ContentEditable (ProseMirror / Quill / ChatGPT / Claude / Gemini)
+  // ContentEditable (ProseMirror / Quill / ChatGPT / Claude / Gemini / Westlaw)
   try {
     const sel = window.getSelection();
     const range = document.createRange();
@@ -191,7 +276,7 @@ export function attachFileToSite(
   doc: Document = document,
 ): boolean {
   for (const sel of adapter.fileInputSelectors) {
-    const inputs = Array.from(doc.querySelectorAll<HTMLInputElement>(sel));
+    const inputs = deepQueryAll<HTMLInputElement>(doc, sel);
     for (const inp of inputs) {
       try {
         const dt = new DataTransfer();
