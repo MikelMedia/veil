@@ -84,9 +84,13 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
       'textarea[aria-label*="Search"]',
       "#searchInputId",
       'textarea[id*="search"]',
+      'input[id*="searchInput"]',
+      'input[role="combobox"]',
       'div[contenteditable="true"][role="textbox"]',
       'div[contenteditable="true"]',
       "textarea",
+      'input[type="search"]',
+      'input[type="text"]',
     ],
     sendButtonSelectors: [
       "#searchButton",
@@ -117,6 +121,8 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
       'div[contenteditable="true"][role="textbox"]',
       'div[contenteditable="true"]',
       "textarea",
+      'input[type="search"]',
+      'input[type="text"]',
     ],
     sendButtonSelectors: [
       'button[type="submit"]',
@@ -137,10 +143,12 @@ export const SITE_ADAPTERS: SiteAdapter[] = [
       /(^|\.)microjuris\.com$/i,
     ],
     composerSelectors: [
-      'textarea[placeholder]',
+      "textarea[placeholder]",
       'div[contenteditable="true"][role="textbox"]',
       'div[contenteditable="true"]',
       "textarea",
+      'input[type="search"]',
+      'input[type="text"]',
     ],
     sendButtonSelectors: ['button[type="submit"]', 'button[aria-label*="Send"]', 'button[aria-label*="Submit"]'],
     fileInputSelectors: ['input[type="file"]'],
@@ -175,7 +183,13 @@ export function detectSiteAdapter(hostname: string): SiteAdapter {
     id: "generic",
     name: cleanHost.slice(0, 22),
     hostPatterns: [],
-    composerSelectors: ['div[contenteditable="true"][role="textbox"]', 'div[contenteditable="true"]', "textarea"],
+    composerSelectors: [
+      'div[contenteditable="true"][role="textbox"]',
+      'div[contenteditable="true"]',
+      "textarea",
+      'input[type="search"]',
+      'input[type="text"]',
+    ],
     sendButtonSelectors: ['button[type="submit"]', 'button[aria-label*="Send"]', 'button[aria-label*="Enviar"]'],
     fileInputSelectors: ['input[type="file"]'],
     responseSelectors: ["main", "body"],
@@ -187,7 +201,7 @@ export function detectSiteAdapter(hostname: string): SiteAdapter {
  */
 function deepQueryAll<T extends Element>(root: Document | ShadowRoot | Element, selector: string, depth = 0): T[] {
   const out: T[] = [];
-  if (depth > 4) return out;
+  if (depth > 5) return out;
   try {
     out.push(...Array.from(root.querySelectorAll<T>(selector)));
   } catch {
@@ -203,20 +217,44 @@ function deepQueryAll<T extends Element>(root: Document | ShadowRoot | Element, 
   return out;
 }
 
+function isEditableElement(el: Element | null): el is HTMLElement {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.id === "veil-mikel-media-host") return false;
+  if (el instanceof HTMLTextAreaElement) return !el.disabled && !el.readOnly;
+  if (el instanceof HTMLInputElement) {
+    const t = (el.type || "text").toLowerCase();
+    return (t === "text" || t === "search" || t === "") && !el.disabled && !el.readOnly;
+  }
+  return el.isContentEditable;
+}
+
+function getDeepActiveElement(doc: Document = document): Element | null {
+  let cur: Element | null = doc.activeElement;
+  let guard = 0;
+  while (cur && cur.shadowRoot && cur.shadowRoot.activeElement && guard < 6) {
+    cur = cur.shadowRoot.activeElement;
+    guard++;
+  }
+  return cur;
+}
+
 function isVisible(el: HTMLElement): boolean {
   const rect = el.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
+  return rect.width > 12 && rect.height > 12;
 }
 
 export function findComposer(adapter: SiteAdapter, doc: Document = document): HTMLElement | null {
+  // 1. Prefer whatever editable input/textarea/contenteditable the user currently focused (including inside Shadow DOM)
+  const active = getDeepActiveElement(doc);
+  if (isEditableElement(active) && isVisible(active)) {
+    return active;
+  }
+
+  // 2. Fall back to known platform selectors (traversing Shadow DOM)
   for (const sel of adapter.composerSelectors) {
     const candidates = deepQueryAll<HTMLElement>(doc, sel);
-    const vis = candidates.find((el) => isVisible(el));
+    const vis = candidates.find((el) => isEditableElement(el) && isVisible(el));
     if (vis) return vis;
-  }
-  for (const sel of adapter.composerSelectors) {
-    const el = doc.querySelector<HTMLElement>(sel);
-    if (el) return el;
   }
   return null;
 }

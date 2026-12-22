@@ -9,6 +9,7 @@ import {
 } from "./adapters";
 import { DEFAULT_SETTINGS, ExtensionMessage, ExtensionSettings, SyncedState, VaultPair } from "./types";
 
+const isTopFrame = window === window.top;
 const adapter = detectSiteAdapter(window.location.hostname);
 let settings: ExtensionSettings = { ...DEFAULT_SETTINGS };
 let engine = new VeilEngine(settings.profileId);
@@ -24,7 +25,7 @@ function ensureHostStyle() {
   st.id = HOST_STYLE_ID;
   st.textContent = `
     .veil-mm-restored {
-      background: rgba(78, 191, 191, 0.16);
+      background: rgba(78, 191, 191, 0.18);
       border-bottom: 1.5px solid #4EBFBF;
       border-radius: 4px;
       padding: 0 3px;
@@ -32,10 +33,10 @@ function ensureHostStyle() {
       transition: background-color 150ms ease;
     }
     .veil-mm-restored:hover {
-      background: rgba(125, 70, 140, 0.22);
+      background: rgba(125, 70, 140, 0.24);
     }
     .veil-mm-restored[data-veil-zoom="1"] {
-      background: rgba(125, 70, 140, 0.18);
+      background: rgba(125, 70, 140, 0.20);
       border-bottom-color: #7D468C;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.92em;
@@ -44,9 +45,8 @@ function ensureHostStyle() {
   (document.head || document.documentElement).appendChild(st);
 }
 
-// -- Shadow DOM Floating Mikel Media Pill ------------------------------------
+// -- Shadow DOM Floating Mikel Media Pill (Top Frame Only) -------------------
 
-let pillRoot: ShadowRoot | null = null;
 let pillCountEl: HTMLElement | null = null;
 let pillToastEl: HTMLElement | null = null;
 let toastTimer: number | undefined;
@@ -65,12 +65,13 @@ function updatePillUi() {
 }
 
 function mountFloatingPill() {
+  if (!isTopFrame) return;
   if (document.getElementById("veil-mikel-media-host")) return;
   const host = document.createElement("div");
   host.id = "veil-mikel-media-host";
-  host.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:2147483640;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Inter,sans-serif;";
+  host.style.cssText =
+    "position:fixed;right:18px;bottom:18px;z-index:2147483640;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Inter,sans-serif;";
   const shadow = host.attachShadow({ mode: "open" });
-  pillRoot = shadow;
 
   const markUrl = chrome.runtime.getURL("mikel-mark.svg");
   shadow.innerHTML = `
@@ -87,10 +88,10 @@ function mountFloatingPill() {
       .toast.show { opacity: 1; transform: translateY(0); }
       .pill {
         display: inline-flex; align-items: center; gap: 7px;
-        padding: 6px 8px 6px 9px; border-radius: 999px;
-        background: rgba(15, 28, 46, 0.90);
+        padding: 5px 7px 5px 8px; border-radius: 999px;
+        background: rgba(15, 28, 46, 0.92);
         backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
-        border: 1px solid rgba(78, 191, 191, 0.36);
+        border: 1px solid rgba(78, 191, 191, 0.38);
         box-shadow: 0 8px 28px rgba(15, 28, 46, 0.42), inset 0 1px 0 rgba(255,255,255,0.12);
         color: #f8fafc; font-size: 12px; font-weight: 600;
       }
@@ -101,17 +102,13 @@ function mountFloatingPill() {
       .mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .dot { width: 6px; height: 6px; border-radius: 50%; background: #4EBFBF; }
       .stat { color: #72dada; font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .btn {
-        border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.08);
-        color: #f8fafc; border-radius: 999px; padding: 4px 9px; font-size: 11.5px; font-weight: 600;
-        cursor: pointer; transition: transform 120ms ease, background-color 140ms ease;
-      }
-      .btn:hover { background: rgba(255,255,255,0.16); }
-      .btn:active { transform: scale(0.96); }
       .btn-grad {
         border: none; background: linear-gradient(135deg, #7D468C 0%, #4EBFBF 100%); color: #fff;
+        border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 600;
+        cursor: pointer; transition: transform 120ms ease, filter 140ms ease;
       }
       .btn-grad:hover { filter: brightness(1.08); }
+      .btn-grad:active { transform: scale(0.96); }
     </style>
     <div class="wrap">
       <div class="toast" id="veilToast"></div>
@@ -119,24 +116,13 @@ function mountFloatingPill() {
         <span class="mark"><img src="${markUrl}" alt="Mikel Media" /></span>
         <span class="dot"></span>
         <span class="stat" id="veilStat">0 fugas</span>
-        <button class="btn" id="btnProtectNow" title="Ocultar datos sensibles de tu mensaje actual">Proteger</button>
-        <button class="btn btn-grad" id="btnOpenPanel" title="Abrir panel Veil (subir Excel, Word, PDF)">Panel</button>
+        <button class="btn-grad" id="btnOpenPanel">Abrir Veil</button>
       </div>
     </div>
   `;
 
   pillCountEl = shadow.getElementById("veilStat");
   pillToastEl = shadow.getElementById("veilToast");
-  shadow.getElementById("btnProtectNow")?.addEventListener("click", () => {
-    const res = protectCurrentComposer();
-    if (res.changed) {
-      showPillToast(`Veil ocultó ${res.count} dato(s) antes de enviar`);
-    } else if (res.empty) {
-      showPillToast("Escribe un mensaje o abre Panel para subir archivos");
-    } else {
-      showPillToast("Sin datos sensibles detectados (0 fugas)");
-    }
-  });
   shadow.getElementById("btnOpenPanel")?.addEventListener("click", () => {
     chrome.runtime.sendMessage({ type: "VEIL_OPEN_SIDEPANEL" } satisfies ExtensionMessage).catch(() => {});
   });
@@ -195,11 +181,11 @@ function syncNewEngineTokens(deltaCount: number) {
 
 // -- Prompt Redaction & Auto-Intercept ---------------------------------------
 
-function protectCurrentComposer(): { changed: boolean; count: number; empty: boolean } {
+function protectCurrentComposer(): { changed: boolean; count: number; empty: boolean; found: boolean } {
   const comp = findComposer(adapter);
-  if (!comp) return { changed: false, count: 0, empty: true };
+  if (!comp) return { changed: false, count: 0, empty: true, found: false };
   const raw = readComposerText(comp);
-  if (!raw.trim()) return { changed: false, count: 0, empty: true };
+  if (!raw.trim()) return { changed: false, count: 0, empty: true, found: true };
 
   const res = engine.redactWithCounts(raw);
   const guarded = engine.guardEnforce(res.text);
@@ -208,13 +194,12 @@ function protectCurrentComposer(): { changed: boolean; count: number; empty: boo
   if (guarded.text !== raw) {
     writeComposerText(comp, guarded.text);
     syncNewEngineTokens(Math.max(1, count));
-    return { changed: true, count: Math.max(1, count), empty: false };
+    return { changed: true, count: Math.max(1, count), empty: false, found: true };
   }
-  return { changed: false, count: 0, empty: false };
+  return { changed: false, count: 0, empty: false, found: true };
 }
 
 function wireAutoIntercept() {
-  // Capture Enter press before ChatGPT / Claude / Gemini sends the raw text
   document.addEventListener(
     "keydown",
     (e) => {
@@ -233,7 +218,6 @@ function wireAutoIntercept() {
     true,
   );
 
-  // Capture Send button clicks before the host sends the prompt
   document.addEventListener(
     "click",
     (e) => {
@@ -252,7 +236,7 @@ function wireAutoIntercept() {
   );
 }
 
-// -- Live Inline Rehydration on AI Responses ---------------------------------
+// -- Live Inline Rehydration on AI Responses (including open Shadow DOM) -----
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -265,8 +249,8 @@ function buildVaultRegex(): RegExp | null {
   return new RegExp(`(${keys.map(escapeRegex).join("|")})`, "g");
 }
 
-function refreshExistingRestoredSpans() {
-  document.querySelectorAll<HTMLElement>(".veil-mm-restored").forEach((sp) => {
+function refreshSpansInRoot(root: Document | ShadowRoot) {
+  root.querySelectorAll<HTMLElement>(".veil-mm-restored").forEach((sp) => {
     const tok = sp.dataset.veilToken || "";
     const real = sp.dataset.veilReal || tok;
     if (settings.screenShare) {
@@ -279,6 +263,10 @@ function refreshExistingRestoredSpans() {
       sp.title = `Restaurado localmente por Veil · La IA solo vio: ${tok}`;
     }
   });
+}
+
+function refreshExistingRestoredSpans() {
+  refreshSpansInRoot(document);
 }
 
 function isEditableOrIgnored(node: Node): boolean {
@@ -388,58 +376,67 @@ function startResponseObserver() {
   });
 }
 
-// -- Message Listener (From Side Panel / Background) -------------------------
+// -- Message Listener (Multi-frame Safe) -------------------------------------
 
 chrome.runtime.onMessage.addListener((msg: ExtensionMessage, _sender, sendResponse) => {
   if (msg.type === "VEIL_STATE_PUSH") {
     applySyncedState(msg.state);
-    sendResponse({ ok: true });
+    if (isTopFrame) sendResponse({ ok: true });
     return;
   }
 
   if (msg.type === "VEIL_PING_SITE") {
+    if (!isTopFrame) return; // let top frame reply cleanly
     sendResponse({ ok: true, site: adapter.name, siteId: adapter.id, hasComposer: Boolean(findComposer(adapter)) });
     return;
   }
 
   if (msg.type === "VEIL_PROTECT_CURRENT_INPUT") {
     const res = protectCurrentComposer();
-    if (res.changed) showPillToast(`Veil protegió ${res.count} dato(s)`);
-    sendResponse({ ok: true, ...res });
-    return;
+    if (res.found) {
+      if (res.changed) showPillToast(`Veil protegió ${res.count} dato(s)`);
+      sendResponse({ ok: true, ...res });
+      return;
+    }
+    // If no composer in this child frame, stay silent so the frame with the composer responds
+    if (!isTopFrame) return;
+    window.setTimeout(() => sendResponse({ ok: true, ...res }), 160);
+    return true;
   }
 
   if (msg.type === "VEIL_REHYDRATE_NOW") {
     const count = rehydratePageResponses();
     refreshExistingRestoredSpans();
-    showPillToast(count ? `${count} dato(s) restaurado(s) en pantalla` : "Pantalla sincronizada");
-    sendResponse({ ok: true, count });
+    if (isTopFrame) {
+      showPillToast(count ? `${count} dato(s) restaurado(s)` : "Pantalla sincronizada");
+      sendResponse({ ok: true, count });
+    }
     return;
   }
 
   if (msg.type === "VEIL_INJECT_TEXT") {
     const comp = findComposer(adapter);
-    if (!comp) {
-      sendResponse({ ok: false, error: `No se encontró el campo de chat en ${adapter.name}` });
+    if (comp) {
+      const existing = readComposerText(comp);
+      const combined = existing ? `${existing}\n\n${msg.text}` : msg.text;
+      writeComposerText(comp, combined);
+      showPillToast(`Insertado seguro en ${adapter.name}`);
+      sendResponse({ ok: true });
       return;
     }
-    const existing = readComposerText(comp);
-    const combined = existing ? `${existing}\n\n${msg.text}` : msg.text;
-    writeComposerText(comp, combined);
-    showPillToast(`Texto protegido insertado en ${adapter.name}`);
-    sendResponse({ ok: true });
-    return;
+    if (!isTopFrame) return; // allow an iframe with the composer (e.g. Westlaw CoCounsel) to answer
+    window.setTimeout(() => sendResponse({ ok: false, error: `No se detectó caja de texto en ${adapter.name}` }), 180);
+    return true;
   }
 
   if (msg.type === "VEIL_INJECT_FILE") {
     const bytes = new Uint8Array(msg.bytes);
     const attached = attachFileToSite(adapter, msg.filename, msg.mimeType, bytes);
     if (attached) {
-      showPillToast(`${msg.filename} (copia segura) adjuntado a ${adapter.name}`);
+      showPillToast(`${msg.filename} adjuntado seguro`);
       sendResponse({ ok: true, mode: "file" });
       return;
     }
-    // Fallback: insert redacted text directly into composer
     const comp = findComposer(adapter);
     if (comp) {
       writeComposerText(comp, msg.fallbackText);
@@ -447,7 +444,9 @@ chrome.runtime.onMessage.addListener((msg: ExtensionMessage, _sender, sendRespon
       sendResponse({ ok: true, mode: "text" });
       return;
     }
-    sendResponse({ ok: false, error: `No se encontró input en ${adapter.name}` });
+    if (!isTopFrame) return;
+    window.setTimeout(() => sendResponse({ ok: false, error: `No se encontró input en ${adapter.name}` }), 180);
+    return true;
   }
 });
 

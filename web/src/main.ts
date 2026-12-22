@@ -1071,7 +1071,7 @@ function renderExtensionDrawer() {
     </div>
 
     <div class="prof-card" style="gap:10px;border-color:var(--accent-border)">
-      <strong>Veil by Mikel Media — Extensión v1.1 (Manifest V3)</strong>
+      <strong>Veil by Mikel Media — Extensión v1.2 (Paso 1 · 2 · 3)</strong>
       <span>Incluye la extensión lista para cargar y la guía visual de instalación para Mac, Windows y Linux.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn-accent press" href="/downloads/Veil-by-Mikel-Media-Extension.zip" download="Veil-by-Mikel-Media-Extension.zip">

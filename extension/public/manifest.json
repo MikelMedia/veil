@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Veil by Mikel Media — Escudo de Privacidad IA",
   "short_name": "Veil Shield",
-  "version": "1.1.0",
-  "description": "Usa tu suscripción de ChatGPT, Claude, Gemini, Westlaw o CoCounsel con 0 fugas. Protege Excel, Word, PDFs y mensajes 100% localmente en tu navegador.",
+  "version": "1.2.0",
+  "description": "Protege archivos y chats en 3 pasos simples dentro de ChatGPT, Claude, Gemini, Westlaw y CoCounsel. 100% local en tu navegador.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -38,6 +38,7 @@
     "https://claude.ai/*",
     "https://gemini.google.com/*",
     "https://*.westlaw.com/*",
+    "https://westlaw.com/*",
     "https://*.westlawnext.com/*",
     "https://*.thomsonreuters.com/*",
     "https://*.casetext.com/*",
@@ -64,6 +65,7 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*",
         "https://*.westlaw.com/*",
+        "https://westlaw.com/*",
         "https://*.westlawnext.com/*",
         "https://*.thomsonreuters.com/*",
         "https://*.casetext.com/*",
@@ -80,6 +82,7 @@
       "js": [
         "content.js"
       ],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],
