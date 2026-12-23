@@ -1071,7 +1071,7 @@ function renderExtensionDrawer() {
     </div>
 
     <div class="prof-card" style="gap:10px;border-color:var(--accent-border)">
-      <strong>Veil by Mikel Media — Extensión v1.2 (Paso 1 · 2 · 3)</strong>
+      <strong>Veil by Mikel Media — Extensión v1.3 (Wizard 4 Pasos)</strong>
       <span>Incluye la extensión lista para cargar y la guía visual de instalación para Mac, Windows y Linux.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn-accent press" href="/downloads/Veil-by-Mikel-Media-Extension.zip" download="Veil-by-Mikel-Media-Extension.zip">
@@ -1458,9 +1458,11 @@ function renderAuditDrawer() {
       <span>Para auditoría técnica IT / SOC 2 / ISO 27001.</span>
       <div><button class="btn-primary press" id="btnAudJson">Descargar JSON</button></div>
     </div>`;
-  document.getElementById("btnAudHtml")!.onclick = () => openBlobNewTab(audit.toHtml());
-  document.getElementById("btnAudJson")!.onclick = () =>
-    downloadBlob(new Blob([audit.toJson()], { type: "application/json;charset=utf-8" }), `veil_audit_${sessionId}.json`);
+  document.getElementById("btnAudHtml")!.onclick = async () => openBlobNewTab(await audit.toSignedHtml());
+  document.getElementById("btnAudJson")!.onclick = async () => {
+    const { json } = await audit.toSignedJson();
+    downloadBlob(new Blob([json], { type: "application/json;charset=utf-8" }), `veil_audit_${sessionId}.json`);
+  };
 }
 
 function renderSettingsDrawer() {

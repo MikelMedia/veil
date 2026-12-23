@@ -776,9 +776,17 @@ export async function processFileLocally(
   }
   mergeCounts(res.counts, guarded.counts);
 
+  let outputDigest = "";
+  try {
+    outputDigest = await sha256Hex(await res.redactedBlob.arrayBuffer());
+  } catch {
+    outputDigest = "";
+  }
+
   const audit: DocumentAudit = {
     filename: filename.split(/[/\\]/).pop() || filename,
     sha256: digest,
+    output_sha256: outputDigest || undefined,
     file_type: fileType,
     profile_id: engine.profile.id,
     timestamp_utc: new Date().toISOString(),

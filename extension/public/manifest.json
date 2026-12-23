@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Veil by Mikel Media — Escudo de Privacidad IA",
   "short_name": "Veil Shield",
-  "version": "1.2.0",
-  "description": "Protege archivos y chats en 3 pasos simples dentro de ChatGPT, Claude, Gemini, Westlaw y CoCounsel. 100% local en tu navegador.",
+  "version": "1.3.0",
+  "description": "Wizard de 4 pasos para proteger documentos, adjuntar copias limpias, restaurar nombres reales y emitir Certificados Forenses (UTC + SHA-256).",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

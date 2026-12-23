@@ -437,15 +437,8 @@ chrome.runtime.onMessage.addListener((msg: ExtensionMessage, _sender, sendRespon
       sendResponse({ ok: true, mode: "file" });
       return;
     }
-    const comp = findComposer(adapter);
-    if (comp) {
-      writeComposerText(comp, msg.fallbackText);
-      showPillToast(`Contenido protegido insertado en ${adapter.name}`);
-      sendResponse({ ok: true, mode: "text" });
-      return;
-    }
     if (!isTopFrame) return;
-    window.setTimeout(() => sendResponse({ ok: false, error: `No se encontró input en ${adapter.name}` }), 180);
+    window.setTimeout(() => sendResponse({ ok: false, noFileInput: true, error: `Sin selector de archivos en ${adapter.name}` }), 180);
     return true;
   }
 });
